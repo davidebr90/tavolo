@@ -45,3 +45,22 @@ test('UNO shows the direction of play after a reverse with three players', () =>
   assert.equal(next.turn,2);
   for(const seat of [0,1,2])assert.equal(view(next,seat).direction,-1);
 });
+
+test('Scopone defaults to 21, supports 11 and continues after a tie',()=>{
+  function end(scores,options={},legacy=false){
+    const game=start('scopa',{players:4,...options});
+    if(legacy)delete game.target;
+    // The last taker gets all 40 cards and the four category points.
+    Object.assign(game,{scores,hands:[[],[],[],[39]],turn:3,lastCapture:0,
+      captured:[Array.from({length:39},(_,i)=>i),[]]});
+    return play(game,{card:39,take:[]});
+  }
+  assert.equal(end([7,0]).result,null);
+  assert.equal(end([16,0]).result,null);
+  assert.equal(end([17,0]).result,0);
+  assert.equal(end([17,21]).result,null);
+  assert.equal(end([7,0],{target:11}).result,0);
+  assert.equal(end([7,0],{},true).result,0);
+  assert.equal(start('scopa',{players:2,target:21}).target,11);
+  assert.throws(()=>start('scopa',{players:4,target:12}));
+});

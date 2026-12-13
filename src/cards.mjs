@@ -84,7 +84,7 @@ function scopaPlay(state,action) {
   }
   s.points=scoreScopa(s);
   s.scores=s.scores.map((n,i)=>n+s.points[i]);
-  if(Math.max(...s.scores)>=11&&s.scores[0]!==s.scores[1]) {
+  if(Math.max(...s.scores)>=(s.target??11)&&s.scores[0]!==s.scores[1]) {
     s.result=Number(s.scores[1]>s.scores[0]);
     return s;
   }
@@ -153,7 +153,10 @@ function unoPlay(state,action) {
 export function startCards(id,options) {
   const count=options?.players??2;
   if(!(id==='scopa'?[2,4]:numbers(9).map(i=>i+2)).includes(count))invalid();
-  return id==='scopa'?scopaDeal({id,playerCount:count,result:null,round:1,scores:[0,0],points:null,last:null},0):unoStart(count);
+  if(id==='uno')return unoStart(count);
+  const target=count===4?options?.target??21:11;
+  if(![11,21].includes(target))invalid();
+  return scopaDeal({id,target,playerCount:count,result:null,round:1,scores:[0,0],points:null,last:null},0);
 }
 export function playCards(s,action) {
   return s.id==='scopa'?scopaPlay(s,action):unoPlay(s,action);
@@ -161,7 +164,7 @@ export function playCards(s,action) {
 export function viewCards(s,side) {
   const {id,turn,result,last}=s, hand=s.hands[side], own=turn===side&&result===null;
   const out={id,turn,result,last,hand,handCounts:s.hands.map(h=>h.length),opponentCount:s.hands[(side+1)%s.hands.length].length,remaining:s.deck.length};
-  if(id==='scopa') return {...out,table:s.table,captured:s.captured,sweepCards:s.sweepCards??[[],[]],securedPoints:securedPoints(s),captureCounts:s.captured.map(cards=>cards.length),scores:s.scores,points:s.points,round:s.round,sweeps:s.sweeps,
+  if(id==='scopa') return {...out,target:s.target??11,table:s.table,captured:s.captured,sweepCards:s.sweepCards??[[],[]],securedPoints:securedPoints(s),captureCounts:s.captured.map(cards=>cards.length),scores:s.scores,points:s.points,round:s.round,sweeps:s.sweeps,
     takes:own?Object.fromEntries(hand.map(c=>[c,takes(s.table,c)])):{}};
   return {...out,top:s.discard.at(-1),color:s.color,drawn:own&&s.drawn!==null,
     playable:own?hand.filter(c=>unoLegal(s,c)):[],direction:s.direction??1};

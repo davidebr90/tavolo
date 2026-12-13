@@ -31,7 +31,7 @@ export const catalog = {
   },
   scopa: {
     name:'Scopa',category:'Carte',art:'✷',color:'sand',players:['Posto 1','Posto 2'], seats:[2,4],
-    desc:'Fai le prese e raggiungi 11 punti.',
+    desc:'Scopa a due o Scopone scientifico a coppie.',
     source:['Pagat · Scopa','https://www.pagat.com/fishing/scopa.html']
   },
   uno: {

@@ -112,11 +112,45 @@ export function changeChessStyle(room,token,data) {
   room.chessStyle={id:data.id,revision:current.revision+1,author:player.name};
   return true;
 }
+// Keep players dense for the game engines. While waiting, physical seats
+// can have gaps. Chat follows its author whenever a seat changes index.
+function arrange(room, additions, remove=-1) {
+  const prior=room.players;
+  const places=room.places??prior.map((_,i)=>i);
+  const rows=prior.map((player,i)=>({player,place:places[i]})).filter((_,i)=>i!==remove);
+  rows.push(...additions);
+  rows.sort((a,b)=>a.place-b.place);
+  room.players=rows.map(row=>row.player);
+  // Seat changes have receipts but do not count as moves for close consent.
+  room.moved=room.players.map(()=>false);
+  for(const message of room.chat??[])message.side=room.players.indexOf(prior[message.side]);
+  if(rows.length===capacity(room)){
+    delete room.places;
+    settleBots(room);
+  } else room.places=rows.map(row=>row.place);
+}
+function available(room){
+  const taken=room.places??room.players.map((_,i)=>i);
+  return Array.from({length:capacity(room)},(_,i)=>i).filter(i=>!taken.includes(i));
+}
+function assignComputer(room,side,place) {
+  const free=available(room);
+  if(side!==0||!free.length)throw Error('Solo chi ha creato la stanza può gestire i posti in attesa.');
+  const index=(room.places??room.players.map((_,i)=>i)).indexOf(place);
+  if(index>=0&&room.players[index].bot)arrange(room,[],index);
+  else {
+    if(place!=='all'&&!free.includes(place))throw Error('Posto non disponibile.');
+    room.level??=1;
+    arrange(room,(place==='all'?free:[place]).map(place=>({place,player:{token:null,bot:true}})));
+  }
+  const bots=room.players.filter(p=>p.bot);
+  bots.forEach((bot,i)=>bot.name=botName(i,bots.length));
+}
 export function join(room,name,token,markup) {
   if(room.players.some(p=>p.token===token)) return false;
   if(room.closed) throw Error('La partita è stata chiusa.');
   if(room.players.length>=capacity(room)) throw new Error('La stanza è già al completo.');
-  room.players.push({name,token,markup});
+  arrange(room,[{place:available(room)[0],player:{name,token,markup}}]);
   room.version++;
   return true;
 }
@@ -165,7 +199,9 @@ export function submit(room,token,message) {
   }
   if(room.closed || room.game.result!==null) throw Error('La partita è terminata.');
   const moved=movedSeats(room);
-  if(action?.close) {
+  if(action?.computerSeat!==undefined) {
+    assignComputer(room,side,action.computerSeat);
+  } else if(action?.close) {
     room.moved=moved;
     closeRoom(room,side,action.close);
   } else {
@@ -204,7 +240,7 @@ export function snapshot(room,token) {
     if('takes' in game)game.takes={};
     if('playable' in game)game.playable=[];
   }
-  return {side,maxPlayers,players:room.players.map(p=>p.name),playerMarkup:room.players.map(p=>p.markup??null),version:room.version,game,chat:room.chat??[],chatVersion:room.chatVersion??0,
+  return {side,maxPlayers,...(room.places?{places:room.places}:{}),players:room.players.map(p=>p.name),playerMarkup:room.players.map(p=>p.markup??null),version:room.version,game,chat:room.chat??[],chatVersion:room.chatVersion??0,
     ...(game.id==='chess'?{chessStyle:room.chessStyle??initialChessStyle}:{}),
     roomName:room.roomName??null,createdAt:room.createdAt??null,rematch:room.rematch??[],games:room.games??1,
     bots:room.players.map(p=>p.bot===true),level:room.level??null,botTurn:botTurn(room),...(watching?{spectator:true}:{}),
