@@ -19,7 +19,7 @@ dialog .raise-quick button{min-height:44px}
   .card-table .table-ring{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
   .card-table .table-seats{
     position:static;grid-row:1;display:flex;align-items:stretch;gap:5px;min-width:0;
-    overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;
+    overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;
     padding:2px;pointer-events:auto
   }
   #app .card-table .table-seats .seat{
@@ -114,7 +114,7 @@ dialog .raise-quick button{min-height:44px}
   .card-player .hand.fan>*,.card-player .hand.long-hand>*{flex:none;rotate:none;translate:none;margin:0;transform:none}
   .card-player .hand .playing-card{height:clamp(62px,9svh,86px);width:auto}
   .card-player .hand .french-card{--card-w:clamp(44px,6.6svh,62px)}
-  .card-player .hand :is([aria-pressed=true],.hand-picked),.card-player .hand:has(button:enabled)>button:focus-visible{transform:none!important}
+  .card-player .hand{--hand-lift:0px}
   .card-player .caption-card{width:min-content;min-width:44px}
   .card-player .caption-card small{padding:1px 2px;font-size:.66rem;line-height:1.12;text-align:center}
   .card-player .card-moves,.card-player .poker-controls{display:flex;align-items:stretch;justify-content:center;gap:5px;min-height:44px;margin:2px 0 0}

@@ -1,4 +1,5 @@
 const paths={
+  expand:'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5',
   menu:'M3 5h18M3 12h18M3 19h18',
   save:'M4 3h12l5 5v13H3V3zM7 3v6h9V3M7 21v-8h10v8M13 5v2',
   folder:'M3 18V5h7l2 3h9v3M3 19l3-8h16l-3 8H3Z',

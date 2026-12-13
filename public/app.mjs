@@ -1,3 +1,4 @@
+import {installTableMenu} from './table-menu.mjs';
 import {commands,roomList,checkpointTime} from './game-menu.mjs';
 import {clubIds,clubTable} from './club-table.mjs';
 const selection=new Set(),groups=[];
@@ -1885,6 +1886,7 @@ function updateTitle() {
   document.title=(tone==='green'?'● ':'')+wording+' · '+name+' — Tavolo';
 }
 function render() {
+  closeTableMenu();
   cancelCardGesture();
   clearBoardDrag();
   const focused=document.activeElement;
@@ -2552,6 +2554,8 @@ app.addEventListener('keydown',e=>{
     e.preventDefault();tab=tab==='play'?'rules':'play';render();document.querySelector('#tab-'+tab).focus();
   }
 });
+const closeTableMenu=installTableMenu({app,toast,save:()=>confirmCheckpoint('save'),
+  canSave:()=>state&&!state.spectator&&!state.closed&&state.game.result===null&&connected&&!pending&&!busy});
 joinButton.onclick=enterDialog;
 const fileMenu=document.createElement('details');
 fileMenu.className='file-menu';

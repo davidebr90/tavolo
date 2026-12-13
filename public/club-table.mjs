@@ -1,3 +1,4 @@
+import {cardFace,cardLabel} from './poker-table.mjs';
 import {rank,suit,meld} from './melds.mjs';
 
 export const clubIds=['scala40','burraco','tressette'];
@@ -6,12 +7,14 @@ const suits=['♣','♦','♥','♠'];
 const colors=['nero','rosso','rosso','nero'];
 const face=c=>rank(c)?faces[rank(c)]+suits[suit(c)]:'Jolly';
 const ink=c=>rank(c)?colors[suit(c)]:'rosso';
+const pokerCode=c=>'_A23456789TJQK'[rank(c)]+'CDHS'[suit(c)];
+const fullFace=c=>rank(c)?cardFace(pokerCode(c)):'<span class="french-card joker" role="img" aria-label="Jolly"><b>Jolly</b><i>★</i><small>Jolly</small></span>';
 const chip=c=>'<span class="mini '+ink(c)+'">'+face(c)+'</span>';
 const button=(key,text,ok)=>'<button class="outline" data-club="'+key+'" '+(ok?'':'disabled')+'>'+text+'</button>';
 export function clubTable(s,{escape,active,playingCard,selection,groups}){
   const g=s.game,t=g.id==='tressette',b=g.id==='burraco',draw=g.phase==='draw';
   const names=s.players.map((name,i)=>'<span '+(g.turn===i&&g.result===null?'aria-current="true"':'')+'>'+
-    ((b||t)&&s.maxPlayers===4?'S'+(i%2+1)+' · ':'')+escape(name)+(s.bots[i]?' (PC)':'')+(i===s.side&&!s.spectator?' · tu':'')+
+    ((b||t)&&s.maxPlayers===4?'S'+(i%2+1)+' · ':'')+escape(name)+(s.bots[i]&&name!=='Computer'?' (PC)':'')+(i===s.side&&!s.spectator?' · tu':'')+
     ' · '+g.handCounts[i]+' carte</span>').join('');
   let scores='',center='',actions='',note='',hand='';
   if(t){
@@ -27,13 +30,15 @@ export function clubTable(s,{escape,active,playingCard,selection,groups}){
     const points=groups.reduce((sum,cards)=>sum+meld(cards,b).points,0)+(meld(chosen,b)?.points??0);
     note=g.result!==null?'Fine smazzata':!active?'In attesa della giocata':draw?'Pesca o raccogli dagli scarti':
       (!b&&!g.opened?'Apertura '+points+' / 40 · ':'')+(chosen.length?chosen.length+' selezionate':'Scegli le carte da calare o scartare');
-    center='<div class="club-pile" data-scroll-key="pile">Scarti '+(g.pile.map(chip).join('')||'–')+'</div>'+
+    const top=g.pile.at(-1);
+    const pile=top===undefined?'–':g.melds.length||groups.length||g.pile.length>1?g.pile.map(chip).join(''):fullFace(top);
+    center='<div class="club-pile" data-scroll-key="pile">Scarti '+pile+'</div>'+
       g.melds.map((m,i)=>button('add-'+i,(b?'S'+(m.owner+1):escape(s.players[m.owner]))+' '+m.cards.map(chip).join('')+
         (m.cards.length>=7&&b?' Burraco':'')+(active&&chosen.length?' +':''),active&&!draw&&chosen.length&&(b?m.owner===s.side%2:g.opened))).join('')+
       groups.map(cards=>'<div class="club-pile">In preparazione '+cards.map(chip).join('')+'</div>').join('');
     hand=[...g.hand].sort((a,c)=>suit(a)-suit(c)||rank(a)-rank(c)).map(c=>
-      '<button data-pick="'+c+'" aria-pressed="'+selection.has(c)+'" class="club-card '+ink(c)+'" '+(active&&!draw&&!staged.includes(c)?'':'disabled')+'>'+
-      '<span>'+face(c)+'</span><b>'+(rank(c)?suits[suit(c)]:'★')+'</b></button>').join('');
+      '<button type="button" data-pick="'+c+'" aria-pressed="'+selection.has(c)+'" aria-label="'+(rank(c)?cardLabel(pokerCode(c)):'Jolly')+'" class="club-card" '+(active&&!draw&&!staged.includes(c)?'':'disabled')+'>'+
+      fullFace(c)+'</button>').join('');
     if(draw)actions=button('draw','Pesca',active)+button('collect',b?'Prendi scarti':'Prendi '+(g.pile.length?face(g.pile.at(-1)):'scarto'),active&&g.collect);
     else if(g.result===null)actions=(!b&&!g.opened?button('stage','Gruppo +',active&&meld(chosen,b)):'')+
       button('meld','Cala',active&&(chosen.length||groups.length))+button('discard','Scarta',active&&!groups.length&&chosen.length===1&&g.discards.includes(chosen[0]))+
@@ -41,5 +46,5 @@ export function clubTable(s,{escape,active,playingCard,selection,groups}){
   }
   return '<section class="club '+(t?'card-table table-scopa trick-table':'')+'"><div class="club-players" data-scroll-key="roster">'+names+'</div>'+
     '<div class="club-score">'+scores+'</div><div class="club-felt"><div class="card-center">'+center+'</div></div>'+
-    '<div class="club-note" role="status">'+note+'</div>'+(s.spectator?'':'<div class="hand" data-scroll-key="hand">'+hand+'</div><div class="club-actions">'+actions+'</div>')+'</section>';
+    '<div class="club-note" role="status">'+note+'</div>'+(s.spectator?'':'<div class="hand'+(t?'':' meld-hand')+'" data-scroll-key="hand">'+hand+'</div><div class="club-actions">'+actions+'</div>')+'</section>';
 }

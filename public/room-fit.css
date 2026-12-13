@@ -60,17 +60,43 @@
 .club-felt{background:radial-gradient(ellipse at top,#196049,#083528);border:1px solid #53876f;border-radius:20px;overflow:hidden}
 .club-felt .card-center{height:clamp(128px,calc(100svh - 440px),340px);overflow:auto;overscroll-behavior:contain;display:flex;flex-wrap:wrap;justify-content:center;align-content:safe center;gap:6px;padding:8px;border-radius:0}
 .club-pile{width:100%;font-size:.84rem;min-height:40px}
+.club-pile>.french-card{--card-w:clamp(38px,8svh,68px)}
+.club-pile:has(>.french-card){gap:12px;padding:4px 8px;overflow:visible}
 .club .mini{padding:5px 4px;border-radius:4px;background:ivory;flex:none;font:750 .86rem/1.25 var(--text)}
 .club .rosso{color:#ad1829}
 .club .nero{color:#111b20}
 .club-felt button{display:flex;flex-wrap:wrap;gap:3px;min-height:44px;padding:5px;max-width:100%;overflow-wrap:anywhere}
 .club-felt button:disabled{opacity:1;cursor:default}
-.club .hand{flex-wrap:nowrap;min-width:0;padding:9px 4px 4px}
+.club .hand{flex-wrap:nowrap;min-width:0;padding:10px 5px 5px;overflow-y:hidden;--hand-lift:-3px}
 .club .hand>*{flex:none}
-.club-card{display:grid;align-content:space-between;justify-items:start;background:#fffbef;border:0;border-radius:7px;min-width:46px;width:clamp(46px,5vw,68px);height:clamp(68px,12svh,102px);padding:5px;font:800 clamp(.93rem,1.65vw,1.13rem)/1.1 var(--text)}
-.club-card b{justify-self:center;font-size:1.6rem}
-.club-card:disabled{opacity:.83}
-.club-card[aria-pressed=true]{transform:translateY(-5px);outline:3px solid var(--brass-hi);background:#fff1b7}
+/* Cards keep their dimensions in every interaction state. The highlight
+   stays inside the face and the hand reserves the entire lift in its padding. */
+.club .meld-hand{--face-width:clamp(44px,calc((min(100cqi,1040px) - 102px)/14),66px);
+  flex-wrap:wrap;justify-content:center;gap:8px 7px;overflow:visible}
+.club-card{display:block;position:relative;padding:0;border:0;border-radius:7%;background:none;user-select:none;-webkit-touch-callout:none}
+.club-card .french-card{--card-w:var(--face-width,58px);pointer-events:none}
+.club-card .joker{color:#ac2230}
+.club-card .joker :is(b,small){font:800 22cqi/1 var(--text);letter-spacing:0}
+.club-card:enabled:hover .french-card{box-shadow:inset 0 0 0 2px var(--brass),0 2px 5px #0006}
+.club-card[aria-pressed=true]{transform:translateY(-4px);outline:2px solid var(--brass-hi);outline-offset:0}
+.club-card[aria-pressed=true] .french-card{background:linear-gradient(140deg,#fff8dd,#f9df90)}
+.club-card[aria-pressed=true]::after{content:'✓';position:absolute;top:3%;right:4%;display:grid;place-items:center;
+  width:30%;aspect-ratio:1;border-radius:50%;background:#12533b;color:#fff;font:800 11px/1 var(--text)}
+@container match (max-width:719px){
+  .club .meld-hand{--face-width:clamp(44px,calc((100cqi - 46px)/7),60px);gap:8px 6px}
+  .club:has(.meld-hand) .card-center{height:clamp(108px,calc(100svh - 530px),300px)}
+}
+@container match (max-width:353px){
+  .club .meld-hand{--face-width:44px;gap:7px 4px}
+}
+@media(max-height:620px){
+  .club:has(.meld-hand) .card-center{height:clamp(82px,calc(100svh - 480px),136px)}
+  .club:has(.meld-hand) .club-note{min-height:32px;padding:3px 0;font-size:.81rem}
+  .club .meld-hand{--face-width:44px}
+}
+@media(max-height:500px) and (min-width:600px){
+  .club .meld-hand{gap:7px 4px;align-content:center}
+}
 .club-actions button{min-height:44px;padding:5px 11px;font-size:.86rem;flex:none}
 .club-actions button:not(:disabled){background:#234e40;color:white}
 .club .trick-card{min-width:0;width:22%;display:grid;justify-items:center;gap:4px}
@@ -90,18 +116,18 @@
 @media(min-width:761px) and (min-height:541px),(min-width:961px){
   .in-room :is(.table-scopa,.table-uno) .table-stage{padding:0 6px 12px}
   .in-room :is(.table-scopa,.table-uno) .table-ring{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
-  .in-room :is(.table-scopa,.table-uno) .table-seats{position:static;grid-row:1;display:flex;gap:8px;justify-content:safe center;pointer-events:auto;overflow:auto;scrollbar-width:thin;padding:3px}
+  .in-room :is(.table-scopa,.table-uno) .table-seats{position:static;grid-row:1;display:flex;gap:8px;justify-content:safe center;pointer-events:auto;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scrollbar-width:thin;padding:5px}
   .in-room :is(.table-scopa,.table-uno) .table-seats .seat{position:relative;inset:auto;transform:none;flex:none;max-width:14rem}
   .in-room :is(.table-scopa,.table-uno) .seat-plate{min-height:44px;padding:4px 12px 4px 5px}
   .in-room :is(.table-scopa,.table-uno) .seat-info{display:grid}
   .in-room :is(.table-scopa,.table-uno) .seat-info>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .in-room :is(.table-scopa,.table-uno) :is(.turn-chip,.seat-count){display:none}
-  .in-room :is(.table-scopa,.table-uno) .seat-cards{position:absolute;z-index:-1;opacity:0}
+  .in-room :is(.table-scopa,.table-uno) .seat-cards{position:absolute;inset:50% auto auto 12px;translate:0 -50%;width:18px;height:24px;margin:0;overflow:clip;z-index:-1;opacity:0}
   .in-room .table-briscola .card-center{display:grid;grid-template-rows:auto minmax(8.7rem,auto) 2.5rem;align-items:center}
   .in-room .table-briscola .briscola-outcome{margin:0;max-height:100%;overflow:auto}
   .in-room .table-scopa:not(.table-briscola) .card-center .card-line{flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;scrollbar-width:thin}
   .in-room .table-scopa:not(.table-briscola) .card-center .card-line>*{flex:none}
-  .in-room :is(.table-scopa,.table-uno) .card-player .hand{flex-wrap:nowrap;justify-content:safe center;overflow-x:auto;padding-top:30px;padding-bottom:calc(12px + var(--n-half,0) * var(--n-half,0) * 1.2px);scrollbar-width:thin}
+  .in-room :is(.table-scopa,.table-uno) .card-player .hand{flex-wrap:nowrap;justify-content:safe center;overflow-x:auto;--hand-lift:-12px;padding-top:30px;padding-bottom:calc(12px + var(--n-half,0) * var(--n-half,0) * 1.2px);scrollbar-width:thin}
   .in-room :is(.table-scopa,.table-uno) .card-player .hand>*{flex:none}
   .in-room .card-player .hand:not(.fan){padding-bottom:8px}
   .in-room .table-uno .card-moves{min-height:44px}
@@ -116,10 +142,13 @@
 .in-room .match .ship-drag,.in-room .match :is(.chess,.dama) .cell:enabled:has(>*){touch-action:none}
 .in-room .match :is(.chess,.dama) .cell{user-select:none;-webkit-touch-callout:none}
 .in-room .club-actions{gap:4px}
-.in-room .club-actions button{padding-inline:7px;font-size:.81rem}
+.in-room .club-actions button{padding-inline:clamp(7px,1.3vw,20px);font-size:clamp(.81rem,1.2vw,.92rem)}
+.in-room .club-actions button:disabled{opacity:1;color:#b1bbb5;background:#1a2420}
+.in-room .club-actions button[data-club=meld]:enabled{background:var(--brass-hi);color:var(--night)}
 .in-room .club-note{min-height:2.9rem;display:grid;align-content:center}
 .in-room .club-felt .card-center{scrollbar-width:thin}
 .in-room .club-card{touch-action:pan-x pinch-zoom}
+.in-room .club .meld-hand .club-card:focus-visible{outline-offset:0}
 .in-room .club-felt .card-center button{min-height:44px}
 .in-room .club-card:focus-visible{outline:3px solid var(--teal)}
 @media(max-width:360px){
@@ -129,11 +158,88 @@
 .in-room .table-scopa[data-seats="4"]:not(.table-briscola) :is(.stock,.bank){position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;padding:0}
 .in-room .table-scopa[data-seats="4"]:not(.table-briscola) .felt-side{position:relative}
 @media(min-width:761px) and (max-height:700px) and (min-height:541px){
-  .in-room :is(.table-scopa,.table-uno) .card-player .hand{padding-block:8px}
+  .in-room :is(.table-scopa,.table-uno) .card-player .hand{--hand-lift:-3px;padding-block:8px}
   .in-room :is(.table-scopa,.table-uno) .hand>[data-hand]:enabled:hover{transform:translateY(-4px)}
   .in-room :is(.table-scopa,.table-uno) .table-stage{padding-bottom:2px}
   .in-room .table-uno .card-moves{margin-top:3px}
 }
 @media(min-width:761px) and (min-height:541px){
   .in-room .table-scopa[data-seats="4"]:not(.table-briscola) .table-felt{min-height:clamp(190px,29svh,350px)}
+}
+
+.table-menu{position:fixed;z-index:110;width:254px;overflow:auto;overscroll-behavior:contain;
+  border:1px solid var(--line-strong);border-radius:15px;background:#17231e;box-shadow:0 12px 42px #000a}
+.in-room .match{-webkit-touch-callout:none}
+.in-room .match :is(input,textarea,[contenteditable]){-webkit-touch-callout:default}
+
+/* The controls take their natural height. The playing surface fills the remainder. */
+body.in-room:has(.match :is(.table-scopa,.table-uno,.club,.poker-table)){
+  display:flex;flex-direction:column;min-height:100dvh
+}
+.in-room #app:has(.match :is(.table-scopa,.table-uno,.club,.poker-table)),
+.room-layout:not(.has-dock):has(.match :is(.table-scopa,.table-uno,.club,.poker-table)),
+#tabpanel:has(.match :is(.table-scopa,.table-uno,.club,.poker-table)),
+.match:has(>:is(.table-scopa,.table-uno,.club,.poker-table)){
+  display:flex;flex-direction:column;flex:1 0 auto;min-width:0
+}
+.in-room .room-layout.has-dock:has(.card-table,.club){flex:1 0 auto}
+.in-room .match>.club{width:100%;max-width:1480px;margin:0 auto}
+.in-room .club .meld-hand{--face-width:clamp(44px,min(10svh,calc((min(100cqi,1480px) - 102px)/14)),78px)}
+@container match (max-width:719px){
+  .in-room .club .meld-hand{--face-width:clamp(44px,calc((100cqi - 46px)/7),60px)}
+}
+@media(min-height:501px),(max-width:599px){
+  .in-room .match>.club,.club .club-felt{display:flex;flex-direction:column;flex:1 0 auto}
+  .club .club-felt{position:relative;min-height:110px}
+  .club .club-felt .card-center{position:absolute;inset:0;height:auto}
+  .club.trick-table .club-felt{min-height:clamp(114px,16svh,200px)}
+  .club.trick-table .card-center .playing-card{height:clamp(62px,min(20svh,25cqi),182px)}
+  .club.trick-table .hand .playing-card{height:clamp(72px,min(18svh,13cqi),168px)}
+  .club-pile>.french-card{--card-w:clamp(40px,10svh,98px)}
+}
+@media(max-height:620px){
+  .in-room .club .meld-hand{--face-width:44px}
+  .in-room .club .club-felt{min-height:80px}
+  .club-pile>.french-card{--card-w:44px}
+}
+@media(max-height:500px) and (min-width:600px){
+  .in-room .match>.club{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);flex:1 0 auto}
+  .club .club-felt{position:relative;min-height:82px}
+  .club .club-felt .card-center{position:absolute;inset:0;height:auto}
+  .in-room .club .meld-hand{align-self:center}
+}
+@media(min-height:541px),(min-width:961px){
+  .in-room .match>.card-table:not(.club),.in-room .card-table .table-stage,
+  .in-room .card-table .table-ring,.in-room .card-table .table-rail{
+    display:flex;flex-direction:column;flex:1 0 auto;min-width:0
+  }
+  .in-room .card-table .table-ring{width:100%;max-width:1680px}
+  .in-room .card-table .table-seats{order:-1}
+  .in-room .card-table .table-felt{flex:1 0 auto}
+  .in-room .card-table .felt-grid{width:100%}
+  .in-room .table-scopa .hand.fan{--spread:3deg}
+}
+@media(min-width:961px) and (min-height:641px){
+  .in-room .table-scopa:not(.club) .card-center .playing-card{height:clamp(90px,min(12cqi,17svh),190px)}
+  .in-room .table-scopa:not(.club) .hand .playing-card{height:clamp(100px,min(17cqi,20svh),210px)}
+  .in-room .table-uno .card-center .playing-card{width:clamp(60px,min(10cqi,14svh),120px)}
+  .in-room .table-scopa .card-center .card-line{padding:8px}
+  .in-room .table-scopa .felt-grid{padding-inline:clamp(56px,8cqi,144px)}
+  .in-room .table-scopa .card-player .hand{padding-top:18px}
+  .in-room .card-table .table-ring{gap:6px}
+  .in-room .table-scopa[data-seats="2"] .hand.fan{padding-bottom:14px}
+}
+@media(max-width:760px) and (min-height:621px){
+  .in-room .table-scopa .card-center .playing-card{height:clamp(54px,min(24cqi,12svh),110px)}
+  .in-room .card-player .hand .playing-card{height:clamp(68px,min(30cqi,13svh),126px)}
+  .in-room .table-scopa .card-center .card-line{padding-block:5px}
+}
+@media(min-width:761px) and (min-height:701px){
+  .in-room .table-scopa[data-seats="4"]:not(.table-briscola) .hand.fan,
+  .in-room .table-uno .card-player .hand{padding-bottom:32px}
+  .in-room .table-scopa[data-seats="4"]:not(.table-briscola) .hand.fan>*,
+  .in-room .table-uno .hand.fan>*{translate:0 calc(var(--o,0) * var(--o,0) * .9px)}
+}
+@media(min-width:761px) and (min-height:541px){
+  .in-room .table-uno .card-moves:empty{display:flex;min-height:44px}
 }
