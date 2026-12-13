@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {startRoomBrowser} from '../support/mobile-browser.mjs';
 
-test('Naval mobile keeps the chosen sea across shots, swipes and rotation',{
+test('Naval mobile follows the turn and allows manual swipes and rotation',{
   skip:!process.env.TAVOLO_BROWSER_TEST,timeout:60000
 },async t=>{
   const {origin,browser}=await startRoomBrowser(t);
@@ -51,23 +51,25 @@ test('Naval mobile keeps the chosen sea across shots, swipes and rotation',{
   assert.equal(await target.getAttribute('aria-pressed'),'true');
   await page.locator('.target-grid [data-naval="99"]').tap();
   await page.locator('.target-grid [data-naval="99"].miss').waitFor();
+  assert.equal(await own.getAttribute('aria-pressed'),'true');
   await move({at:98});
   await page.locator('.own-grid [data-naval="98"]:is(.hit,.miss)').waitFor({state:'attached'});
   assert.equal(await target.getAttribute('aria-pressed'),'true');
   await page.locator('.target-grid [data-naval="98"]').tap();
   await page.locator('.target-grid [data-naval="98"].miss').waitFor();
+  assert.equal(await own.getAttribute('aria-pressed'),'true');
   await own.focus();await own.press('Enter');
   await move({at:97});
   await page.locator('.own-grid [data-naval="97"]:is(.hit,.miss)').waitFor();
   assert.ok(await own.evaluate(b=>b===document.activeElement));
-  assert.equal(await own.getAttribute('aria-pressed'),'true');
+  assert.equal(await target.getAttribute('aria-pressed'),'true');
   assert.equal((await track.boundingBox()).y,box.y);
   await page.setViewportSize({width:1200,height:850});
   await page.waitForFunction(()=>!document.querySelector('.target-grid').inert&&!document.querySelector('.own-grid').inert);
   const left=await page.locator('.target-grid').boundingBox(),right=await page.locator('.own-grid').boundingBox();
   assert.ok(right.x>=left.x+left.width&&right.y===left.y);
   await page.setViewportSize({width:390,height:844});
-  await page.waitForFunction(()=>document.querySelector('.target-grid').inert);
+  await page.waitForFunction(()=>document.querySelector('.own-grid').inert);
   const spectator=await browser.newPage({viewport:{width:360,height:740},reducedMotion:'reduce'});
   await spectator.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
   await spectator.goto(origin+'/?stanza='+room+'&guarda');

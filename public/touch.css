@@ -1,0 +1,115 @@
+/* Each hand has its own stacking context. Its cards never compete with dialogs. */
+.in-room .hand{isolation:isolate}
+.in-room .match .hand>[data-hand],.in-room .match .hand>.caption-card,
+.in-room .match .hand>.caption-card:has([data-hand]:enabled):hover{
+  transition:box-shadow .16s ease,filter .16s ease;transform:none;
+}
+.in-room .match .hand.long-hand>*,.in-room .match .hand:has(>:nth-child(4))>*{
+  rotate:none;translate:none;margin-inline:0
+}
+.in-room .match .hand:not(.meld-hand):has(>:nth-child(4)){padding-inline:6px;gap:6px}
+.in-room .match .hand :is([data-hand],.exchange-card):is(:focus-visible,[aria-pressed=true]){
+  outline:3px solid var(--brass-hi);outline-offset:-3px;z-index:3
+}
+@media(hover:hover) and (pointer:fine){
+  .in-room .match .hand :is([data-hand],.exchange-card):enabled:hover{
+    transform:none;z-index:2;outline:3px solid #e6ba64;outline-offset:-3px;filter:brightness(1.05)
+  }
+}
+.in-room .match .hand>.caption-card:has(:focus-visible,:hover,[aria-pressed=true]){z-index:4}
+.in-room .match .hand .club-card[aria-pressed=true]{transform:translateY(-4px);z-index:4}
+.in-room .match .hand .club-card{transition:transform .14s ease-out}
+.in-room .match .hand .club-card::after{pointer-events:none}
+.in-room .table-scopa:not(.club) .card-center .card-line[data-scroll-key]{padding:7px;overflow-y:hidden}
+.in-room .table-scopa .capture-preview{display:none}
+.capture-gallery{display:flex;flex-wrap:wrap;gap:6px;padding:8px}
+.capture-gallery .playing-card{height:96px;rotate:none}
+.quick-chat,.quick-info{display:none}
+.chat-tools>summary{cursor:pointer;color:var(--brass-hi);font-size:.84rem;padding:10px 0}
+.chat-tools[open]{margin-bottom:6px}
+.chat-panel .chat-messages li{font-size:.94rem;line-height:1.45}
+.chat-panel .chat-messages li.chat-empty strong{font:700 1rem var(--text)}
+.chat-panel .rich-input{font-size:1rem}
+.summary-list p{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+@media(max-width:1200px),(max-height:820px){
+  .in-room .quick-chat{display:inline-flex;position:relative}
+  .quick-chat.unread::after{content:'';position:absolute;top:3px;right:3px;width:9px;height:9px;background:var(--vermilion);border-radius:50%}
+  .in-room .side-dock:has(.chat-panel){height:min(38rem,var(--room-overlay-height));top:auto;bottom:calc(100dvh - var(--room-visible-bottom,100dvh) + max(6px,env(safe-area-inset-bottom)))}
+  .in-room .chat-tools>summary{min-height:44px;padding:12px 0}
+  .in-room .chat-panel .editor-tools{flex-wrap:wrap}
+  .in-room .chat-panel .chat-send{min-width:44px;min-height:44px}
+}
+@media(max-width:760px){
+  .in-room .match .banner-row{display:flex;gap:5px;align-items:stretch}
+  .in-room .match .banner-row .banner{flex:1;min-width:0}
+  .in-room .quick-info{display:inline-flex;min-height:44px;padding:4px 10px;font-size:.81rem}
+  .in-room .club-players,.in-room .match:is([data-game-id=naval],[data-game-id=volti],[data-game-id=intrecci])>.players{display:none}
+  .in-room .table-scopa:not(.table-briscola) .scopa-progress{min-height:0}
+  .in-room .table-scopa .scopa-progress span,.in-room .table-scopa .pile-inspect small{display:none}
+  .in-room .table-scopa .capture-stack .pile-inspect{min-height:44px}
+  .in-room .table-scopa .capture-stack .pile-inspect>span:last-child>b{display:inline}
+  .in-room .table-scopa .felt-side .team-zone{padding:2px 4px;gap:0}
+  .in-room .table-scopa .stock:not(.briscola-stock) .pile-back{display:none}
+  .in-room .table-scopa:not(.table-briscola) .card-center .card-line{gap:4px}
+  .in-room .table-scopa:not(.table-briscola) .card-center .playing-card{rotate:none}
+  .in-room .match .hand.fan>*{rotate:none;translate:none;margin:0}
+}
+@media(max-width:760px) and (min-height:541px){
+  .in-room .match .table-scopa:not(.table-briscola) .card-center .playing-card{height:clamp(74px,min(29vw,18svh),146px)}
+  .in-room .match .table-briscola .card-center .playing-card{height:clamp(56px,min(23vw,13svh),115px)}
+  .in-room .match .table-uno .card-center .playing-card{width:clamp(60px,min(21vw,12svh),104px)}
+  .in-room .match .card-player .hand .playing-card,.in-room .club.trick-table .hand .playing-card{height:clamp(88px,min(36vw,19svh),164px)}
+  .in-room .match .card-player .hand .french-card{--card-w:clamp(46px,min(15vw,9svh),76px)}
+  .in-room .match .table-scopa:not(.table-briscola) .card-moves:empty{display:none}
+  .in-room .match .table-scopa .card-center{min-height:0}
+  .in-room .match .table-scopa .felt-grid{padding:6px;gap:4px}
+  .in-room .match .table-scopa .table-felt{display:grid;align-items:center}
+  .in-room .match .table-scopa .felt-grid{min-width:0}
+}
+@media(max-height:540px) and (min-width:610px){
+  .in-room .match .table-briscola .card-center{grid-template-rows:auto minmax(3.5rem,auto) 1.65rem}
+  .in-room .match .table-briscola .felt-grid{padding-block:1px}
+  .in-room .match .quick-info{min-height:32px}
+}
+.in-room .side-dock,.in-room.room-menu-open #room-commands{isolation:isolate}
+@media(max-width:1200px),(max-height:820px){
+  .in-room .room-layout>.side-dock,.in-room.room-menu-open #room-commands{z-index:96}
+  .in-room.room-menu-open #room-menu-scrim,.in-room:has(.side-dock) #room-menu-scrim{z-index:94}
+  .in-room>header.top{z-index:98}
+}
+.salon-scene,.salon-row,.word-list,.salon-options{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap}
+.salon-scene svg{width:56%;max-height:90%}
+.salon-scene b,.cross .set,.cross .fresh{color:#3e2817;background:#f8deb1;box-shadow:inset 0 -3px #bc8e52;border-radius:12%}
+.salon-scene b{padding:.32em;font-size:1.4em;rotate:-7deg}
+.salon{grid-template-columns:minmax(0,1fr);max-width:510px;margin:auto;text-align:center;display:grid;gap:8px;justify-items:center}
+.salon button,.salon-options button{min-height:44px}
+.salon p,.salon-line{font-size:.88rem;margin:0;line-height:1.4}
+.salon-line{color:var(--brass-hi);font-weight:700}
+.faces,.cross{display:grid;gap:4px;width:min(100%,52svh);grid-template-columns:repeat(4,minmax(0,1fr))}
+.faces button{border:0;background:#253732;color:#fff4db;padding:2px;border-radius:9px;font:700 .8rem var(--text)}
+.faces button:disabled,.word-list button:disabled{opacity:1}
+.faces button.excluded{opacity:.23;filter:grayscale(1)}
+.faces button:enabled:is(:hover,:focus-visible){outline:2px solid var(--brass)}
+.faces svg{width:100%;display:block}
+.cross{grid-template-columns:repeat(8,1fr);gap:3px;width:min(100%,48svh);font-weight:800}
+.cross>span{display:grid;place-items:center;aspect-ratio:1;border-radius:12%;background:#293e36}
+.cross .fresh{background:#96e9c9;box-shadow:inset 0 -3px #539d84}
+.salon-options{margin-top:16px}
+.salon-options button:has(.cross){display:grid;gap:6px;padding:7px}
+.salon-options .cross{width:134px;gap:1px;font-size:11px}
+.word-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+.in-room .table-uno .card-center .card-line{padding:5px 12px}
+.in-room .poker-table .hand.pocket>*{rotate:none;translate:none}
+@media(max-height:960px){
+  .in-room .poker-controls .poker-raise{display:none}
+  .in-room .poker-controls [data-action=choose-bet]{display:inline-flex}
+}
+.word-list button{min-width:0;font-size:.83rem;padding:4px}
+@media(max-height:680px) and (min-width:600px){
+  .in-room .match:is([data-game-id=volti],[data-game-id=intrecci])>.players{display:none}
+}
+@media(max-height:510px) and (min-width:600px){
+  .salon{grid-template-columns:1fr 1fr;align-items:center}
+  .salon :is(.faces,.cross){grid-column:1;grid-row:1/4;width:min(100%,52svh)}
+}
+@media(prefers-reduced-motion:reduce){.in-room .match .hand>*{transition:none!important}}

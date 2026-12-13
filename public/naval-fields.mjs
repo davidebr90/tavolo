@@ -1,11 +1,15 @@
 // A new room snapshot replaces the board. Remember the chosen field for this
 // battle, including a native swipe, without moving the document vertically.
 const compact=matchMedia('(max-width:760px), (max-width:960px) and (max-height:540px)');
-let round='', field='target';
+let round='', field='target', turn;
 
 class NavalFields extends HTMLElement {
   connectedCallback() {
-    if(this.dataset.round!==round){round=this.dataset.round;field='target';}
+    if(this.dataset.round!==round||this.dataset.turn!==turn){
+      round=this.dataset.round;
+      turn=this.dataset.turn;
+      field=turn==='wait'?'own-fleet':'target';
+    }
     const track=this.querySelector('.navy-battle');
     const buttons=Array.from(this.querySelectorAll('.navy-switch button'));
     const panels=Array.from(track.children);

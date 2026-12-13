@@ -1,6 +1,16 @@
 // Rule cards for the Regole tab. Each section is [title, text or list, kind].
 // kind 'warn' marks penalties and special cases, 'tip' marks strategy advice.
 export const guides={
+  volti:[
+    ['Il segreto','Ognuno riceve un personaggio segreto. Scopri quello dell’avversario prima che scopra il tuo. Potreste avere lo stesso volto.'],
+    ['Un indizio per turno','Scegli una domanda. La risposta è automatica e i volti incompatibili si oscurano. In Indizi trovi anche le domande dell’avversario.'],
+    ['La soluzione','Tocca un ritratto e conferma per tentare la soluzione. Se sbagli, vince l’avversario.']
+  ],
+  intrecci:[
+    ['La griglia','Il tavolo propone fino a sei parole italiane per turno da un repertorio chiuso. Scegline una e guarda le posizioni possibili.'],
+    ['Incroci','Le parole vanno a destra o in basso. Si sovrappongono solo su lettere uguali e aggiungono almeno una lettera. Sono ammessi contatti laterali. Ogni parola si usa una sola volta.'],
+    ['Punti','Ogni lettera vale un punto, più due per ciascuna lettera già presente. Vince chi ha più punti dopo dieci mosse o quando finiscono gli incroci.']
+  ],
   tressette:[
     ['A coppie','I posti 1 e 3 sfidano 2 e 4. Dieci carte a testa, senza briscola né accusi.'],
     ['La presa','Rispondi al seme iniziale se lo possiedi. In ordine di forza contano tre, due, asso, re, cavallo, fante, sette, sei, cinque e quattro. Chi prende apre la presa successiva.'],

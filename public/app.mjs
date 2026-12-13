@@ -1,3 +1,4 @@
+import {salonTable,salonArt,faces,traits} from './salon.mjs';
 import {installTableMenu} from './table-menu.mjs';
 import {commands,roomList,checkpointTime} from './game-menu.mjs';
 import {clubIds,clubTable} from './club-table.mjs';
@@ -44,6 +45,11 @@ const compactRoom=matchMedia('(max-width: 900px)');
 const mobileRoom=matchMedia('(max-width:1200px), (max-height:820px)');
 const roomMenuToggle=document.querySelector('#room-menu-toggle');
 const compactRoomTitle=document.querySelector('#compact-room-title');
+const quickChat=document.createElement('button');
+quickChat.className='outline quick-chat';
+quickChat.innerHTML=icon('chat');
+quickChat.onclick=()=>app.querySelector('#chat-toggle')?.click();
+roomMenuToggle.before(quickChat);
 const visibleWindow=window.visualViewport;
 let watchingOverlay=false, viewportFrame=0;
 let mobileMovesOpen=false;
@@ -59,6 +65,9 @@ function chatLabel(s) {
 }
 function syncRoomMenuBadge(){
   const count=state&&!chatOpen?unreadCount(code,state):0;
+  quickChat.classList.toggle('unread',count>0);
+  quickChat.setAttribute('aria-label',chatOpen?'Chiudi chat':'Apri chat'+(count?', '+count+' non letti':''));
+  quickChat.setAttribute('aria-expanded',String(chatOpen));
   roomMenuToggle.classList.toggle('unread',count>0);
   roomMenuToggle.setAttribute('aria-label','Menu partita'+(count?', '+count+' messaggi non letti':''));
 }
@@ -551,6 +560,7 @@ const pips=value=>(pipLayout[value]??[]).map(n=>'<b style="grid-area:'+(Math.cei
 function art(id) {
   const scene=(name,body)=>'<div class="scene '+name.split(' ').map(part=>part+'-scene').join(' ')+'">'+body+'</div>';
   switch(id) {
+    case 'volti':case 'intrecci':return scene('salon',salonArt(id));
     case 'memory': return scene('memory','<img src="/memory/pulcinella.webp" alt="" decoding="async"><img src="/memory/fenicottero.webp" alt="" decoding="async">');
     case 'chess': return scene('chess','<i class="board-patch"></i><span class="knight">♞</span><span class="pawn">♟</span>');
     case 'naval': return scene('naval','<i class="wave"></i><i class="wave"></i><i class="hull"></i><i class="sonar"></i><i class="blip"></i>');
@@ -777,7 +787,7 @@ function rules(id,enter=true) {
   return '<div class="rules'+(enter?' enter':'')+'"><h2>Come si gioca a <em>'+(id==='chess'?'scacchi':id==='dama'?'dama':g.name.toLowerCase())+'</em></h2>'+
     guides[id].map(([title,copy,kind],i)=>'<section'+(kind?' class="rule-'+kind+'"':'')+' style="--i:'+i+'"><h3>'+title+'</h3>'+
       (Array.isArray(copy)?'<ul>'+copy.map(item=>'<li>'+item+'</li>').join('')+'</ul>':'<p>'+copy+'</p>')+'</section>').join('')+
-    '<a href="'+g.source[1]+'" target="_blank" rel="noopener noreferrer">'+g.source[0]+' ↗</a></div>';
+    (g.source?'<a href="'+g.source[1]+'" target="_blank" rel="noopener noreferrer">'+g.source[0]+' ↗</a>':'<p>Gioco originale di Tavolo</p>')+'</div>';
 }
 function banner(s) {
   const g=s.game;
@@ -794,6 +804,7 @@ function banner(s) {
   if(g.id==='naval'&&!g.ready.every(Boolean)) return ['neutral',s.spectator?'Le flotte si stanno schierando':g.ready[s.side]?'In attesa della flotta avversaria':'Schiera la tua flotta'];
   // Between two poker hands the turn only says who deals the next one.
   if(isPoker(g.id)&&g.phase==='complete') return g.turn===me?['green','Mano conclusa · distribuisci la prossima']:['neutral','Mano conclusa · '+s.players[g.turn]+' distribuisce la prossima'];
+  if(g.id==='naval'&&!s.spectator)return g.turn===me?['green','Tocca una casella nemica per sparare']:['neutral','Difesa · Attendi il tiro avversario'];
   if(g.turn===me) return ['green',g.check?'Tocca a te · Sei sotto scacco':'Tocca a te'];
   if(s.bots?.[g.turn]) return ['red',(s.players[g.turn]==='Computer'?'Il computer':s.players[g.turn])+' sta pensando…'];
   return ['red','Turno di '+s.players[g.turn]];
@@ -1139,7 +1150,7 @@ function navalCombat(g) {
   const shot=g.last;
   const shooter=shot&&(watching?escape(state.players[shot.side]):shot.side===state.side?'Il tuo tiro':'Tiro avversario');
   const last=shot?shooter+' · '+coord(shot.at,g.size??10)+' · '+(shot.sunk?'Affondata':shot.hit?'Colpita':'Acqua'):'Nessun tiro';
-  return '<naval-fields class="naval-combat'+(watching?' spectator-seas':'')+'" data-round="'+code+'/'+state.games+'"><div class="navy-switch" role="group" aria-label="Campo visibile">'+choices+'</div>'+
+  return '<naval-fields class="naval-combat'+(watching?' spectator-seas':'')+'" data-round="'+code+'/'+state.games+'" data-turn="'+(watching?'watch':g.turn===state.side?'play':'wait')+'"><div class="navy-switch" role="group" aria-label="Campo visibile">'+choices+'</div>'+
     '<div class="navy-battle"><section class="target-grid'+(acting()?' armed':'')+'" id="sea-target" aria-label="'+names[0]+'"><h3>'+names[0]+'</h3>'+navyGrid(null,g.outgoing,true,false)+'</section>'+
     '<section class="own-grid" id="sea-own-fleet" aria-label="'+names[1]+'"><h3>'+names[1]+'</h3>'+navyGrid(watching?null:g.mine,g.incoming,false,false)+'</section></div>'+
     (watching?'':fleetPanel(g.mine,g.incoming,false,false))+
@@ -1722,7 +1733,7 @@ function chatPanel() {
   const disabled=state.closed||state.players.length<2?'disabled':'';
   const head='<section class="chat-panel" id="chat-panel" aria-labelledby="chat-title"><div class="chat-head"><h2 id="chat-title">Chat</h2><button class="link panel-close" data-action="chat" aria-label="Chiudi la chat">'+icon('close')+'</button></div><ol id="chat-messages" class="chat-messages" role="log" aria-live="polite">'+chatMessages()+'</ol>';
   if(state.spectator)return head+'<p class="chat-readonly">Chi guarda legge la chat ma non scrive.</p></section>';
-  return head+'<form id="chat-form"><fieldset '+disabled+'>'+editorTools()+'<div class="composer-row">'+editorField({id:'chat-input',label:'Messaggio',value:chatDraft,limit:280,maxlength:1600,placeholder:'Scrivi un messaggio',multiline:true,disabled:Boolean(disabled)})+'<button type="submit" class="primary chat-send" aria-label="Invia messaggio" title="Invia messaggio">'+icon('send')+'</button></div>'+editorPreview(chatDraft,280)+'</fieldset></form></section>';
+  return head+'<form id="chat-form"><fieldset '+disabled+'><details class="chat-tools"><summary>Formattazione ed emoji</summary>'+editorTools()+'</details><div class="composer-row">'+editorField({id:'chat-input',label:'Messaggio',value:chatDraft,limit:280,maxlength:1600,placeholder:'Scrivi un messaggio',multiline:true,disabled:Boolean(disabled)})+'<button type="submit" class="primary chat-send" aria-label="Invia messaggio" title="Invia messaggio">'+icon('send')+'</button></div>'+editorPreview(chatDraft,280)+'</fieldset></form></section>';
 }
 function paintChat() {
   const messages=document.querySelector('#chat-messages');
@@ -1765,6 +1776,7 @@ function movePanel(g) {
     '</tbody></table></div><button class="outline move-copy" type="button" data-action="copy-moves">'+icon('copy')+'Copia mosse</button>':empty+'<p class="move-empty">'+hint+'</p>')+'</section>';
 }
 function gameTable(g) {
+  if(['volti','intrecci'].includes(g.id))return salonTable(g,state.side,acting());
   if(clubIds.includes(g.id)){
     if(g.id==='tressette')ensureDeck(scopaDeck);
     return clubTable(state,{escape,active:acting(),playingCard,selection,groups});
@@ -1831,7 +1843,7 @@ function room() {
   const invite=canInvite?'<button class="primary room-invite" data-action="invite" aria-label="Invita giocatori: copia il link della stanza">'+icon('link')+'Invita giocatori</button>':'';
   const cards=gameType(g.id)==='cards';
   // In two-player board games the opponent sits across the board and you sit below it.
-  const around=!cards&&g.id!=='naval'&&capacity===2;
+  const around=!cards&&!['naval','volti','intrecci'].includes(g.id)&&capacity===2;
   const canSelect=['chess','dama','backgammon'].includes(g.id)&&!s.spectator&&!s.closed&&g.result===null;
   const actions='<div class="match-actions">'+(g.canDraw&&acting()?'<button class="outline" data-action="draw">'+icon('draw')+'Richiedi patta</button>':'')+
     (pending&&!busy?'<button class="primary" data-action="retry">'+icon('redo')+'Recupera mossa</button>':'')+
@@ -1856,7 +1868,7 @@ function room() {
     closure+again+'<div class="room-layout'+(dock?' has-dock':'')+(tab==='play'&&!s.spectator&&seatHasTurn(s,s.side)&&!pending?' your-turn':'')+'">'+
     '<div id="tabpanel" role="tabpanel" aria-labelledby="tab-'+tab+'"'+(mobileRoom.matches&&dock?' inert':'')+'>'+(tab==='rules'?rules(g.id,tabChanged):waiting?waitingRoom(s,free,disabled,invite):
     '<div class="match" data-game-id="'+g.id+'"'+(elapsedStyle()?' style="'+elapsedStyle()+'"':'')+'>'+
-    '<div class="banner-row"><div class="banner '+tone+'" role="status"><i></i>'+bannerText(s,tone,wording)+'</div>'+(g.id==='chess'?chessStyleButton(s,connected):cards&&g.id!=='memory'?cardTools(g):'')+'</div>'+
+    '<div class="banner-row"><div class="banner '+tone+'" role="status"><i></i>'+bannerText(s,tone,wording)+'</div>'+(cards&&g.id!=='memory'?'<button class="outline quick-info" data-summary aria-haspopup="dialog">Dettagli</button>':'')+(g.id==='chess'?chessStyleButton(s,connected):cards&&g.id!=='memory'?cardTools(g):'')+'</div>'+
     pass+turnNotes(s,acting()).map(note=>'<p class="subnote turn-note" role="status">'+escape(note)+'</p>').join('')+
     (cards?board:around?'<div class="duel"><div class="players top">'+plate(1-s.side)+'</div><div class="duel-board">'+board+'</div><div class="players bottom">'+plate(s.side)+'</div>'+actions+'</div>':
       '<div class="players">'+Array.from({length:capacity},(_,i)=>plate(i)).join('')+'</div>'+board)+
@@ -1890,6 +1902,7 @@ function render() {
   cancelCardGesture();
   clearBoardDrag();
   const focused=document.activeElement;
+  const toolsOpen=app.querySelector('.chat-tools')?.open;
   const previousMenu=document.body.classList.contains('room-menu-open')?app.querySelector('#room-commands'):null;
   const menuScroll=previousMenu?.scrollTop??0;
   const view=state?code+'/'+tab:null;
@@ -1940,6 +1953,7 @@ function render() {
     markChatRead();
     document.querySelector('#chat-toggle').innerHTML=chatLabel(state);
   }
+  if(sameView&&toolsOpen&&app.querySelector('.chat-tools'))app.querySelector('.chat-tools').open=true;
   const nextLog=document.querySelector('#chat-messages');
   if(nextLog)nextLog.scrollTop=chatAtEnd?nextLog.scrollHeight:chatScroll;
   const moveList=document.querySelector('.move-list');
@@ -2364,6 +2378,34 @@ app.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   const d=b.dataset;
   if(mobileRoom.matches&&b.closest('#room-commands')&&d.action!=='room-effects'&&d.action!=='menu-card-hints')setRoomMenu(false,true);
+  if(b.matches('.capture-stack .pile-inspect')){
+    const preview=b.nextElementSibling;
+    showModal('<h2>'+preview.querySelector('strong').innerHTML+'</h2><div class="capture-gallery">'+preview.querySelector('div').innerHTML+'</div>');
+    return;
+  }
+  if(d.summary!==undefined){
+    const labels=[...app.querySelectorAll('.match :is(.seat-info,.stock,.pile-inspect,.score-label,.scopa-progress,.club-players span,.club-score,.poker-pot,.poker-event,.direction)')];
+    showModal('<h2>Al tavolo</h2><div class="summary-list">'+labels.map(el=>'<p>'+escape(el.matches('.seat-info,.scopa-progress')?[...el.children].map(c=>c.textContent.trim()).join(' · '):el.textContent.trim())+'</p>').join('')+'</div>');
+    return;
+  }
+  if(['ask','clues','word','face'].some(k=>k in d)){
+    const g=game(),version=state.version;
+    const choose=(title,choices)=>{
+      showModal('<h2>'+title+'</h2><div class="salon-options">'+choices.map(([label])=>'<button class="outline">'+label+'</button>').join('')+'</div>');
+      modal.querySelectorAll('.salon-options button').forEach((el,i)=>el.onclick=()=>{
+        modal.close();
+        if(state?.version===version&&acting())send(choices[i][1]);
+      });
+    };
+    if('clues' in d)showModal('<h2>Indizi</h2>'+(g.history.map(h=>'<p>'+(h.side===state.side?'Tu':escape(state.players[h.side]))+' · '+traits[h.q]+' <b>'+(h.yes?'Sì':'No')+'</b></p>').join('')||'<p>Nessuna domanda finora.</p>'));
+    else if('face' in d)choose('È '+faces[d.face]+'?',[['Conferma · Se sbagli perdi',{guess:Number(d.face)}]]);
+    else if('ask' in d)choose('Chiedi un indizio',traits.flatMap((label,ask)=>g.history.some(h=>h.side===state.side&&h.q===ask)?[]:[[label,{ask}]]));
+    else {
+      const word=Number(d.word),option=g.options[word];
+      choose(option.word,option.plays.map(({path,score},place)=>['<span class="cross">'+g.cells.map((c,i)=>'<span class="'+(path.includes(i)?'fresh':c?'set':'')+'">'+(c||option.word[path.indexOf(i)]||'')+'</span>').join('')+'</span>Gioca · '+score+' punti',{word,place}]));
+    }
+    return;
+  }
   if(d.computer!==undefined){send({computerSeat:d.computer==='all'?'all':Number(d.computer)});return;}
   if(d.seatInfo!==undefined){
     const seat=Number(d.seatInfo), label=b.querySelector('.seat-info small').textContent;

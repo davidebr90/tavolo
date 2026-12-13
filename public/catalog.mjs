@@ -1,4 +1,6 @@
 export const catalog = {
+  volti:{name:'Volti segreti',category:'Deduzione',color:'mint',players:['Primo','Secondo'],desc:'Fai domande e scopri il volto segreto tra sedici ritratti.'},
+  intrecci:{name:'Intrecci',category:'Parole',color:'sand',players:['Primo','Secondo'],desc:'Incrocia le parole e cerca i punti doppi sulla griglia.'},
   tressette:{name:'Tressette',category:'Carte',color:'sand',players:['Posto 1','Posto 2'],seats:[4],
     desc:'Rispondi al seme e porta la coppia a 21 punti.',source:['Sisal · Tressette','https://www.sisal.it/content/dam/new-dam/italy/canali/sisal-it/doc-pdf/giochi-di-carte/regolamenti-giochi/tressette.pdf']},
   burraco:{name:'Burraco',category:'Carte',color:'mint',players:['Posto 1','Posto 2'],seats:[2,4],
