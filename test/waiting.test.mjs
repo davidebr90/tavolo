@@ -64,15 +64,15 @@ test('A guest and two computers start a four-seat table without scrolling', {
   await post(guest,'/join',{name:'Luca'});
   await page.locator('.waiting').getByText('Luca').waitFor();
   await page.locator('[data-computer="3"]').click();
-  await page.locator('.hand [data-hand]').first().waitFor();
+  await page.locator('.hand [data-hand]:enabled').first().waitFor();
   for(const [width,height] of [[360,640],[1366,768],[1280,720],[1024,768]]){
     await page.setViewportSize({width,height});
-    await page.waitForTimeout(200);
-    const hand=await page.locator('.hand').boundingBox();
+    await page.waitForFunction(w=>innerWidth===w&&document.querySelector('.hand')?.offsetHeight>0,width);
+    const hand=await page.locator('.hand').evaluate(el=>el.getBoundingClientRect().toJSON());
     assert.ok(hand.y>=0&&hand.y+hand.height<=height,'hand visible at '+width);
     assert.equal(await page.evaluate(()=>scrollY),0);
   }
-  const top=async()=>Math.round((await page.locator('.hand').boundingBox()).y);
+  const top=()=>page.locator('.hand').evaluate(el=>Math.round(el.getBoundingClientRect().y));
   const initial=await top();
   await page.locator('.hand [data-hand]:enabled').first().press('Enter');
   await page.waitForFunction(()=>document.querySelector('.banner')?.textContent.includes('Luca'));
