@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import {create,join,submit,snapshot,spectator} from '../src/room.mjs';
+import {startRoomBrowser} from '../support/mobile-browser.mjs';
+
+test('Only a solo player may rewind and the checkpoint stays private',()=>{
+  const room=create('four','Anna','host',{bots:1});
+  const move=(action,token='host')=>submit(room,token,{version:room.version,id:'x'+room.version,action});
+  move({checkpoint:'save'});
+  const {savedAt,canRestore}=snapshot(room,'host');
+  assert.ok(savedAt&&canRestore);
+  assert.equal(snapshot(room,spectator).savedAt,undefined);
+  assert.equal(snapshot(room,'host').checkpoint,undefined);
+  const initial=structuredClone(room.game);
+  move({at:2});
+  assert.notDeepEqual(room.game,initial);
+  assert.throws(()=>move({checkpoint:'load',savedAt:savedAt-1}));
+  move({checkpoint:'load',savedAt});
+  assert.deepEqual(room.game,initial);
+  assert.equal(room.version,3);
+  const shared=create('four','Anna','host');
+  join(shared,'Paolo','guest');
+  submit(shared,'host',{version:1,id:'save',action:{checkpoint:'save'}});
+  assert.equal(snapshot(shared,'guest').savedAt,undefined);
+  assert.equal(snapshot(shared,'host').canRestore,false);
+  assert.equal(snapshot(shared,'guest').requiresConsent,false);
+  assert.throws(()=>submit(shared,'host',{version:2,id:'load',action:{checkpoint:'load',savedAt:shared.players[0].savedAt}}));
+});
+
+test('Classic controls save, list and restore a room across desktop and phone',{
+  skip:!process.env.TAVOLO_BROWSER_TEST,timeout:90000
+},async t=>{
+  const {origin,browser}=await startRoomBrowser(t);
+  const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
+  page.setDefaultTimeout(9000);
+  const errors=[];
+  page.on('pageerror',e=>{errors.push(e.message);console.log(e.message);});
+  await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  const code=randomBytes(12).toString('hex'),token=randomBytes(32).toString('hex');
+  const endpoint=origin+'/api/rooms/'+code,headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
+  const res=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({name:'Davide',game:'four',options:{bots:1,level:2}})});
+  assert.equal(res.status,200);
+  await page.addInitScript(([code,token])=>localStorage.setItem('tavolo:'+code,token),[code,token]);
+  await page.goto(origin+'/?stanza='+code);
+  const plate=page.locator('.players.top');
+  await plate.waitFor();
+  assert.deepEqual(await plate.evaluate(el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el).position]),['rgba(0, 0, 0, 0)','static']);
+  const menu=page.locator('.file-menu summary');
+  await menu.click();
+  await page.locator('.file-menu [data-file=save]').click();
+  await page.locator('#commit-save').click();
+  await page.locator('.file-menu [data-file=restore]').waitFor({state:'attached'});
+  await page.locator('.four [data-cell]:enabled').first().click();
+  await page.goto(origin+'/?vista=giochi');
+  await menu.click();
+  await page.locator('.file-menu [data-file=load]').click();
+  await page.locator('[data-room-list] a').first().click();
+  await page.locator('#commit-save').click();
+  await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('ripristinata'));
+  const current=await (await fetch(endpoint,{headers})).json();
+  assert.equal(current.game.board.some(Boolean),false);
+  await page.setViewportSize({width:320,height:568});
+  await page.locator('#room-menu-toggle').click();
+  await page.locator('#room-commands [data-file=rooms]').click();
+  await page.locator('[data-room-list] [data-file=back]').click();
+  assert.equal(await page.evaluate(()=>scrollY),0);
+  await page.locator('#room-menu-toggle').click();
+  await page.locator('#room-commands [data-file=join]').click();
+  await page.locator('#room-field').waitFor();
+  assert.deepEqual(errors,[]);
+});

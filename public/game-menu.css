@@ -1,0 +1,46 @@
+.file-menu{position:relative;flex:none}
+.file-menu summary.outline{display:flex;align-items:center;gap:7px;min-height:44px;list-style:none;cursor:pointer;padding:7px 13px;color:var(--brass-hi);border:1px solid var(--line-strong);border-radius:12px;background:#28271e;font:700 .88rem var(--text)}
+.file-menu summary::-webkit-details-marker{display:none}
+.file-menu summary::after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg);margin-left:3px}
+.file-menu[open] summary::after{transform:translateY(2px) rotate(225deg)}
+.file-panel{position:absolute;right:0;top:calc(100% + 6px);width:min(268px,92vw);max-height:calc(100dvh - 76px);overflow:auto;overscroll-behavior:contain;border-radius:16px;background:#18231e;border:1px solid var(--line-strong);box-shadow:0 16px 42px #0009}
+.file-actions{display:grid;padding:6px;gap:2px}
+.file-actions :is(a,button){display:flex;align-items:center;justify-content:start;gap:12px;padding:8px 12px;text-align:left;background:transparent;color:var(--cream);font:650 .9rem/1.2 var(--text);text-decoration:none;border:none;border-radius:10px;min-height:44px}
+.file-actions .ui-icon,.file-dialog .ui-icon{width:19px;height:19px;flex:none;color:var(--brass-hi)}
+.file-actions :is(a,button):is(:hover,:focus-visible){background:var(--surface-3)}
+.file-actions [data-file=join]{border-top:1px solid var(--line);border-radius:0 0 10px 10px}
+.file-actions button:disabled{opacity:.5}
+.file-dialog h2{font:800 1.45rem/1.3 var(--text);margin:0 28px 8px 0}
+.file-dialog p,.file-dialog small{font:500 .89rem/1.45 var(--text);color:var(--muted)}
+.file-dialog ul{display:grid;gap:7px;list-style:none;margin:14px 0;padding:0}
+.file-dialog li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--line);background:var(--surface);border-radius:12px}
+.file-dialog li div{min-width:0;overflow-wrap:anywhere}
+.file-dialog li small{display:block;font-size:.8rem;margin-top:3px}
+.file-dialog li :is(button,a){flex:none;min-height:44px;padding-inline:10px}
+.file-dialog>a{display:inline-flex;align-items:center;gap:7px;color:var(--brass-hi);min-height:44px}
+.file-dialog button.primary svg{color:inherit}
+@media(max-width:1200px),(max-height:820px){
+  .in-room .file-menu{display:none}
+  .in-room #room-commands .room-tools{grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:6px;padding:8px 10px}
+  .in-room #room-commands .room-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  .in-room #room-commands .room-actions button{font-size:.82rem}
+  .in-room #room-commands .room-actions button:last-child:nth-child(odd){grid-column:1/-1}
+  .in-room #room-commands .compact-room-settings{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px 10px}
+  .in-room #room-commands .compact-room-settings label{grid-column:1/-1}
+  #room-commands .file-actions{grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line);padding:7px 10px;gap:4px}
+  #room-commands .file-actions :is(button,a){border:0;border-radius:9px;padding:6px;gap:7px;font-size:.81rem;background:var(--surface)}
+}
+@media(max-width:980px){
+  .top-nav>.home-nav,.top-nav>#join-room{display:none}
+  .top-nav .nav-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(max-width:560px){
+  body:not(.in-room) .top-nav #fx-toggle,body:not(.in-room) .top-nav .sound-label{display:none}
+  .file-menu summary.outline{padding:6px 9px}
+  .file-menu summary::after{display:none}
+}
+@media(max-width:420px){
+  body:not(.in-room) header.top .release{display:none}
+  .file-menu summary span{display:none}
+  .file-menu summary.outline{min-width:44px;justify-content:center}
+}

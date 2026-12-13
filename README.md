@@ -4,6 +4,13 @@ Diciannove giochi da fare con gli amici tramite link, oppure contro il computer.
 
 In **Memory · Atlante degli uccelli** da due a quattro giocatori cercano dodici coppie illustrate. Le carte si girano con un tocco o con Invio e Spazio. Le frecce spostano il fuoco tra le carte e il pulsante **Aa** mostra i nomi degli uccelli. Le incisioni di Robert Havell su disegno di John James Audubon provengono dalla National Gallery of Art di Washington. [Opere e attribuzioni](THIRD_PARTY_NOTICES.md#memory)
 
+## Menu di gioco
+
+- **Nuova partita** apre il catalogo. **Entra in una stanza** accetta il link o il codice di invito.
+- **Stanze aperte** elenca le tue stanze attive, con i posti liberi in cima. **Le mie partite** include anche le partite concluse.
+- **Salva partita** conserva una posizione per stanza se giochi da solo contro il computer. Un nuovo salvataggio sostituisce il precedente. Una rivincita azzera la posizione. Nei tavoli condivisi il salvataggio è un riferimento personale allo stato aggiornato della partita.
+- **Carica partita** mostra i salvataggi manuali e le partite in corso. Contro il computer puoi confermare il ripristino della posizione. Per proseguire senza ripristino usa **Le mie partite**. Le stanze scadono dopo sette giorni di inattività.
+
 ## Gioca a Tavolo
 
 Sul telefono la barra in alto tiene a portata di mano audio e **Menu**. Invita gli amici dalla sala di attesa. Dal menu puoi leggere le regole e aprire la chat. Negli scacchi e nella dama trovi anche le mosse. Chiudi il pannello per tornare allo stesso punto della partita.

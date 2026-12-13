@@ -79,6 +79,7 @@ function rematch(room,side) {
   asked.add(side);
   if(asked.size<room.players.filter(human).length) {room.rematch=[...asked].sort();return false;}
   const seats=room.players.length;
+  delete room.checkpoint;
   room.players.push(room.players.shift());
   for(const message of room.chat??[]) message.side=(message.side+seats-1)%seats;
   room.game=start(room.game.id,restartOptions(room));
@@ -189,6 +190,23 @@ export function submit(room,token,message) {
   if(Object.hasOwn(room.receipts,key)) return false;
   if(message.version!==room.version) throw new Error('La partita è cambiata. Riprova.');
   const action=message.action;
+  if(action?.checkpoint!==undefined){
+    const player=room.players[side];
+    const solo=room.players.length===capacity(room)&&room.players.filter(human).length===1;
+    if(room.closed)throw Error('La stanza è chiusa.');
+    if(action.checkpoint==='save'&&room.game.result===null){
+      player.savedAt=Date.now();
+      if(solo)room.checkpoint={game:structuredClone(room.game),moved:[...movedSeats(room)]};
+    }else if(action.checkpoint==='load'&&solo&&room.checkpoint&&action.savedAt===player.savedAt){
+      room.game=structuredClone(room.checkpoint.game);
+      room.moved=[...room.checkpoint.moved];
+      room.rematch=[];
+      room.closeRequest=null;
+    }else throw Error('Salvataggio non disponibile. Riapri il menu.');
+    room.moved??=movedSeats(room);
+    room.receipts[key]=++room.version;
+    return true;
+  }
   if(action?.rematch===true) {
     const restarted=rematch(room,side);
     room.version++;
@@ -241,7 +259,8 @@ export function snapshot(room,token) {
     if('playable' in game)game.playable=[];
     if('discards' in game){game.discards=[];game.pile=[];game.pileCount=0;}
   }
-  return {side,maxPlayers,...(room.places?{places:room.places}:{}),players:room.players.map(p=>p.name),playerMarkup:room.players.map(p=>p.markup??null),version:room.version,game,chat:room.chat??[],chatVersion:room.chatVersion??0,
+  return {side,maxPlayers,...(!watching&&room.players[side].savedAt?{
+    savedAt:room.players[side].savedAt,canRestore:!!room.checkpoint&&!room.closed}:{}),...(room.places?{places:room.places}:{}),players:room.players.map(p=>p.name),playerMarkup:room.players.map(p=>p.markup??null),version:room.version,game,chat:room.chat??[],chatVersion:room.chatVersion??0,
     ...(game.id==='chess'?{chessStyle:room.chessStyle??initialChessStyle}:{}),
     roomName:room.roomName??null,createdAt:room.createdAt??null,rematch:room.rematch??[],games:room.games??1,
     bots:room.players.map(p=>p.bot===true),level:room.level??null,botTurn:botTurn(room),...(watching?{spectator:true}:{}),

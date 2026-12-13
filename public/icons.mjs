@@ -1,4 +1,9 @@
 const paths={
+  menu:'M3 5h18M3 12h18M3 19h18',
+  save:'M4 3h12l5 5v13H3V3zM7 3v6h9V3M7 21v-8h10v8M13 5v2',
+  folder:'M3 18V5h7l2 3h9v3M3 19l3-8h16l-3 8H3Z',
+  rooms:'M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z',
+  restore:'M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v5l4 2',
   search:'M15 15l5 5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z',
   copy:'M8 8h12v13H8zM4 16V3h12',
   profile:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 8a8 6 0 0 1 16 0',

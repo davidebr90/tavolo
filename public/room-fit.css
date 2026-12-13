@@ -1,6 +1,6 @@
 /* Keep the controls reachable without moving the play surface. */
 .in-room .top-inner{height:48px}
-.in-room .top{background:#101713}
+.in-room>header.top{background:#101713}
 .in-room .top-nav button,.in-room .top-nav a{min-height:44px}
 .in-room #app:has(.room-layout){padding-block:4px 8px}
 .in-room .match .banner-row{margin-bottom:5px}
