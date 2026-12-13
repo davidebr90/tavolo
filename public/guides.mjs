@@ -1,6 +1,22 @@
 // Rule cards for the Regole tab. Each section is [title, text or list, kind].
 // kind 'warn' marks penalties and special cases, 'tip' marks strategy advice.
 export const guides={
+  tressette:[
+    ['A coppie','I posti 1 e 3 sfidano 2 e 4. Dieci carte a testa, senza briscola né accusi.'],
+    ['La presa','Rispondi al seme iniziale se lo possiedi. In ordine di forza contano tre, due, asso, re, cavallo, fante, sette, sei, cinque e quattro. Chi prende apre la presa successiva.'],
+    ['Traguardo','Un asso vale tre terzi, figure, due e tre valgono un terzo ciascuno. L’ultima presa vale un punto. A fine mazzo si sommano solo i punti interi. Vince la coppia in vantaggio a 21 o più.']
+  ],
+  burraco:[
+    ['Una smazzata','In due o a coppie alternate. Pesca o raccogli tutti gli scarti. Se raccogli una sola carta non puoi scartarla subito.'],
+    ['Cala o allunga','Seleziona almeno tre carte di valore uguale o consecutive dello stesso seme. Premi Cala, oppure tocca una combinazione della tua squadra per allungarla. Una matta per gioco, jolly o due. Il due del seme al suo posto è naturale.'],
+    ['Pozzetto e chiusura','Finita la mano prendi il pozzetto, subito se non hai scartato. Per chiudere serve un gioco di almeno sette carte e uno scarto diverso da jolly o due. La smazzata finisce anche con due carte nel mazzo.'],
+    ['Punti','Conta le carte calate e sottrai quelle in mano. Dal 3 al 7 valgono 5, da 8 a re 10, asso 15, due 20 e jolly 30. Burraco pulito 200, con matta 100, chiusura 100, pozzetto non preso −100. Variante senza semipulito né recupero della matta.']
+  ],
+  scala40:[
+    ['Una smazzata','Tredici carte a testa. Pesca dal mazzo. In questa variante puoi prendere l’ultimo scarto solo dopo l’apertura. Non puoi riscartarlo subito.'],
+    ['Apri a 40','Seleziona almeno tre valori uguali di semi diversi o una scala dello stesso seme. Un jolly per gioco. Usa Gruppo + per tenere da parte più giochi, poi Cala per aprire con almeno 40 punti complessivi.'],
+    ['Chiudi','Dopo l’apertura puoi legare le carte selezionate toccando un gioco sul tavolo. In questa versione il jolly non si recupera. Conserva uno scarto finale. Se il mazzo finisce vince chi ha meno punti in mano. Figure 10, asso 11, jolly 25.']
+  ],
   memory:[
     ['Le carte','Da due a quattro giocatori cercano dodici coppie di uccelli su un tavolo di ventiquattro carte coperte. Puoi giocare anche contro il computer.'],
     ['Il tuo turno','Gira una carta e poi una seconda. Due figure uguali restano scoperte, valgono un punto e ti danno un altro turno. Due figure diverse restano visibili per un momento, poi si ricoprono e il turno passa al posto successivo.'],

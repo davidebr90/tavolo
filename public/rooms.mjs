@@ -7,7 +7,7 @@ export function savedSeats() {
   }
   return rooms;
 }
-export const isTeamRoom=room=>room.maxPlayers===4&&['scopa','briscola'].includes(room.game.id);
+export const isTeamRoom=room=>room.maxPlayers===4&&['scopa','briscola','tressette','burraco'].includes(room.game.id);
 export const comparingMemory=game=>game.id==='memory'&&game.phase==='compare';
 export function tiedLeaders({game,players}) {
   if(game.id==='memory'&&game.result==='draw'&&game.winners?.length<players.length)return game.winners;

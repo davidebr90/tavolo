@@ -222,7 +222,7 @@ export function snapshot(room,token) {
   const maxPlayers=capacity(room), game=view(room.game,side);
   if(watching) {
     if(Array.isArray(game.hand))game.hand=[];
-    for(const [key,empty] of [['moves',[]],['takes',{}],['playable',[]],['legal',{}],['mine',null]])if(key in game)game[key]=empty;
+    for(const [key,empty] of [['moves',[]],['takes',{}],['playable',[]],['discards',[]],['legal',{}],['mine',null]])if(key in game)game[key]=empty;
     if('drawn' in game)game.drawn=false;
     if('canDraw' in game)game.canDraw=false;
   }
@@ -239,6 +239,7 @@ export function snapshot(room,token) {
     if('legal' in game)game.legal={};
     if('takes' in game)game.takes={};
     if('playable' in game)game.playable=[];
+    if('discards' in game){game.discards=[];game.pile=[];game.pileCount=0;}
   }
   return {side,maxPlayers,...(room.places?{places:room.places}:{}),players:room.players.map(p=>p.name),playerMarkup:room.players.map(p=>p.markup??null),version:room.version,game,chat:room.chat??[],chatVersion:room.chatVersion??0,
     ...(game.id==='chess'?{chessStyle:room.chessStyle??initialChessStyle}:{}),

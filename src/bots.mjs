@@ -2,6 +2,8 @@
 // person would send. A strategy only uses what its own seat can see: cards in other hands and
 // the opponent's fleet are never read. Levels: 0 easy, 1 normal, 2 hard. `quick` asks for the
 // cheapest sensible answer, for hosts that allow very little computing time.
+import {rummyBot} from './rummy.mjs';
+import {tressetteBot} from './tressette.mjs';
 import { play, available, view, fleet, lengths as classicFleet } from './games.mjs';
 import { chessMoves, chessApply, checked } from './chess.mjs';
 import { boxes, goGroup, goPlacement, bgSteps, bgApply, bgLegal } from './strategy.mjs';
@@ -732,12 +734,14 @@ function memoryBot(game,side,level) {
 }
 
 // ---- Entry points --------------------------------------------------------------------------
-const strategies={chess:chessBot,dama:damaBot,reversi:reversiBot,tris:trisBot,four:fourBot,nim:nimBot,dots:dotsBot,go:goBot,
+const strategies={tressette:tressetteBot,burraco:rummyBot,scala40:rummyBot,chess:chessBot,dama:damaBot,reversi:reversiBot,tris:trisBot,four:fourBot,nim:nimBot,dots:dotsBot,go:goBot,
   backgammon:bgBot,naval:navalBot,scopa:scopaBot,briscola:briscolaBot,uno:unoBot,'poker-italiano':pokerBot,'texas-holdem':pokerBot,memory:memoryBot};
 // An action that is certainly legal, chosen without thinking.
 export function anyAction(game,side) {
   const v=view(game,side);
   switch(game.id) {
+    case 'tressette':return {card:v.playable[0]};
+    case 'burraco':case 'scala40':return v.phase==='draw'?{type:'draw'}:{type:'discard',card:v.discards[0]};
     case 'memory': return {at:pick(v.cards.flatMap((card,at)=>card.state==='down'?[at]:[]))};
     case 'chess': {const {from,to,promote}=pick(available(game));return promote?{from,to,promote}:{from,to};}
     case 'dama': return {path:pick(available(game)).path};

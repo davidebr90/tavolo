@@ -1,3 +1,6 @@
+import {clubIds,clubTable} from './club-table.mjs';
+const selection=new Set(),groups=[];
+function resetGroups(){selection.clear();groups.length=0;}
 import { guides } from './guides.mjs';
 import { chessPiece } from './chess-styles.mjs';
 import { chessStyleButton, chessPicker, paintChessStyle } from './chess-picker.mjs';
@@ -36,7 +39,7 @@ let chatOpen=false, chatDraft='', selectedCard=null, hoverAt=null, drag=null;
 let pokerDraftKey='', raiseTo=null;
 const discards=new Set();
 const compactRoom=matchMedia('(max-width: 900px)');
-const mobileRoom=matchMedia('(max-width:760px), (max-width:960px) and (max-height:540px)');
+const mobileRoom=matchMedia('(max-width:1200px), (max-height:820px)');
 const roomMenuToggle=document.querySelector('#room-menu-toggle');
 const compactRoomTitle=document.querySelector('#compact-room-title');
 const visibleWindow=window.visualViewport;
@@ -251,6 +254,8 @@ function accept(next,{joining=false,reconnect=false}={}) {
   if((state?.chatVersion??0)>(next.chatVersion??0)) next={...next,chat:state.chat,chatVersion:state.chatVersion};
   const incoming=next.game.id==='naval'&&state?.game.id==='naval'&&next.game.incoming.length>state.game.incoming.length?next.game.incoming.at(-1):null;
   const previousRoom=state;
+  cancelCardGesture();
+  clearBoardDrag();
   const consecutive=previousRoom&&next.version===previousRoom.version+1;
   const transition=reconnect?null:cardTransition(state,next,joining);
   const cardOrigins=transition?cardSnapshot():null;
@@ -263,6 +268,7 @@ function accept(next,{joining=false,reconnect=false}={}) {
     toast(next.players[(next.rematch??[]).find(i=>i!==next.side)]+' vuole la rivincita.');
   if(previousRoom&&previousRoom.game.result!==null&&next.game.result===null)underTop=null;
   state=next;
+  resetGroups();
   prefix=[];
   selectedCard=null;
   seenRooms.set(code,next);
@@ -480,8 +486,8 @@ function nameDialog(gameId,{rival}={}) {
   if(gameId) {
     const counts=catalog[gameId].seats??[2];
     const description=n=>gameId==='scopa'?(n===4?'Scopone scientifico · Due coppie, posti alternati. Dieci carte ciascuno, tavolo vuoto.':'Scopa classica · Tre carte ciascuno e quattro sul tavolo.'):gameId==='briscola'&&n===4?'Due coppie a posti alternati. Si gioca una smazzata da 120 punti.':n+' posti. La partita inizia quando tutti sono entrati.';
-    const field=counts.length===1?'<strong>2 giocatori</strong>':'<label>Posti al tavolo <select id="room-players">'+counts.map(n=>'<option value="'+n+'">'+n+(gameId==='scopa'?(n===4?' · Scopone scientifico':' · Scopa classica'):' giocatori')+'</option>').join('')+'</select></label>';
-    modal.querySelector('.room-name-label').insertAdjacentHTML('afterend','<div class="room-capacity">'+field+'<small aria-live="polite">'+description(2)+'</small></div>');
+    const field=counts.length===1?'<strong>'+counts[0]+' giocatori</strong>':'<label>Posti al tavolo <select id="room-players">'+counts.map(n=>'<option value="'+n+'">'+n+(gameId==='scopa'?(n===4?' · Scopone scientifico':' · Scopa classica'):' giocatori')+'</option>').join('')+'</select></label>';
+    modal.querySelector('.room-name-label').insertAdjacentHTML('afterend','<div class="room-capacity">'+field+'<small aria-live="polite">'+description(counts[0])+'</small></div>');
     if(gameId==='scopa')modal.querySelector('.room-capacity').insertAdjacentHTML('beforeend',
       '<label hidden id="target-field">Punti per vincere <select id="room-target"><option value="21">21 punti</option><option value="11">11 punti</option></select></label>');
     const select=modal.querySelector('#room-players');
@@ -490,7 +496,7 @@ function nameDialog(gameId,{rival}={}) {
     modal.querySelector('.room-capacity').insertAdjacentHTML('afterend','<div class="room-rivals"><label>Giocatori al computer <select id="room-bots"></select></label>'+
       '<label id="room-level-field">Livello del computer <select id="room-level"><option value="0">Facile</option><option value="1" selected>Normale</option><option value="2">Difficile</option></select></label><small aria-live="polite"></small></div>');
     const botSelect=modal.querySelector('#room-bots'), levelField=modal.querySelector('#room-level-field'), note=modal.querySelector('.room-rivals small'), submit=modal.querySelector('.form-row .primary');
-    const places=()=>Number(select?.value??2);
+    const places=()=>Number(select?.value??counts[0]);
     let full=rival==='computer';
     const syncBots=()=>{
       const n=places(), bots=Number(botSelect.value);
@@ -546,6 +552,9 @@ function art(id) {
     case 'reversi': return scene('duo reversi','<i></i><i></i>');
     case 'dama': return scene('duo dama','<i></i><i></i>');
     case 'tris': return scene('tris','<svg viewBox="0 0 96 96" aria-hidden="true"><path class="grid" d="M33 6v84M63 6v84M6 33h84M6 63h84"/><path class="x" pathLength="1" d="M12 12l14 14M26 12 12 26"/><circle class="o" pathLength="1" cx="48" cy="48" r="9"/><path class="x" pathLength="1" d="M70 70l14 14M84 70 70 84"/></svg>');
+    case 'burraco': return scene('fan poker','<i>5♣</i><i>6♣</i><i>7♣</i>');
+    case 'scala40': return scene('fan poker','<i>Q♣</i><i>Q♦</i><i>Q♠</i>');
+    case 'tressette':
     case 'scopa': return scene('fan scopa','<i></i><i></i><i></i>');
     case 'briscola': return scene('fan scopa','<i></i><i></i><i></i>');
     case 'poker-italiano': return scene('fan poker','<i>J♣</i><i>Q♦</i><i>K♠</i>');
@@ -1168,7 +1177,7 @@ function ensureDeck(deck) {
     return {};
   }).then(cards=>{
     deckCache.set(deck,deckImages(cards));
-    if(game()?.id==='uno'?deck==='uno':['scopa','briscola'].includes(game()?.id)&&deck===scopaDeck)render();
+    if(game()?.id==='uno'?deck==='uno':['scopa','briscola','tressette'].includes(game()?.id)&&deck===scopaDeck)render();
   }).finally(()=>loadingDecks.delete(deck));
 }
 app.addEventListener('change',event=>{
@@ -1254,7 +1263,7 @@ function teamZone(g,team,mine) {
 const bankTray=()=>'<div class="bank" data-bank aria-hidden="true"><span class="seat-0">'+chipRack(4,'score')+'</span><span>'+chipRack(5,'sweep')+'</span><span class="seat-1">'+chipRack(4,'score')+'</span><small>Banco</small></div>';
 function playHand(value) {
   if(!acting()||pending)return;
-  if(game().id==='briscola'){send({card:Number(value)});return;}
+  if(['briscola','tressette'].includes(game().id)){send({card:Number(value)});return;}
     if(game().id==='scopa') {
       selectedCard=Number(value);
       const options=game().takes[selectedCard];
@@ -1490,7 +1499,7 @@ function openPokerBet() {
 }
 // Deck choice and reading aids, shown beside the turn banner.
 function cardTools(g,inMenu=false) {
-  if(isPoker(g.id))return '';
+  if(isPoker(g.id)||clubIds.includes(g.id))return '';
   const deck=g.id==='scopa'||g.id==='briscola'?'<label class="card-deck-picker">Mazzo <select id="'+(inMenu?'room-card-deck':'scopa-deck')+'">'+
     Object.entries(scopaDecks).map(([id,name])=>'<option value="'+id+'" '+(id===scopaDeck?'selected':'')+'>'+name+'</option>').join('')+'</select></label>':'';
   return '<span class="table-tools">'+deck+'<button class="outline card-help" data-action="'+(inMenu?'menu-card-hints':'card-hints')+'" title="Mostra il nome sotto ogni carta" aria-label="Nomi delle carte" aria-pressed="'+cardHints+'">'+(inMenu?'Nomi delle carte':'Aa')+'</button></span>';
@@ -1529,7 +1538,7 @@ function cardTable(g) {
     '<div class="table-stage"><div class="table-ring"><div class="table-rail"><div class="table-felt"><div class="felt-grid">'+
     '<div class="felt-side left">'+left+'</div><div class="card-center">'+label+'<div class="card-line" data-scroll-key="felt">'+cards+'</div></div><div class="felt-side right">'+right+'</div>'+
     '</div></div></div>'+tableSeats(g)+'</div></div>'+
-    (cardHints?'<small class="card-hint">Doppio clic o trascina sul tavolo. Da tastiera, premi Invio.</small>':'')+
+    (cardHints?'<small class="card-hint">Fai clic o trascina sul tavolo. Da tastiera, premi Invio.</small>':'')+
     '<div class="card-player"'+(waiting||state.spectator?' hidden':'')+'><h3 class="sr-only">La tua mano</h3><div class="card-line hand'+(n<=12?' fan':'')+(n>6?' long-hand':'')+'" data-scroll-key="hand" style="--squeeze:'+squeeze+'px;--n-half:'+((n-1)/2).toFixed(1)+'">'+g.hand.map((c,i)=>{
       const vars='--i:'+i+';--o:'+(i-(n-1)/2).toFixed(2);
       const face=playingCard(g.id,c,'data-hand="'+c+'"'+(cardHints?'':' style="'+vars+'"'),active&&(scopa||g.playable.includes(c)),selectedCard===c);
@@ -1739,6 +1748,10 @@ function movePanel(g) {
     '</tbody></table></div><button class="outline move-copy" type="button" data-action="copy-moves">'+icon('copy')+'Copia mosse</button>':empty+'<p class="move-empty">'+hint+'</p>')+'</section>';
 }
 function gameTable(g) {
+  if(clubIds.includes(g.id)){
+    if(g.id==='tressette')ensureDeck(scopaDeck);
+    return clubTable(state,{escape,active:acting(),playingCard,selection,groups});
+  }
   if(g.id==='memory'){
     warmMemoryFigures();
     return memoryTable(state,{active:acting(),escape,figures:memoryFigures,cardHints});
@@ -1761,7 +1774,7 @@ function gameTable(g) {
 const botTag=(s,seat)=>s.bots?.[seat]&&s.players[seat]!=='Computer'?' <span class="bot-tag" title="Giocatore al computer">computer</span>':'';
 function waitingRoom(s,free,disabled,invite) {
   const host=!s.spectator&&s.side===0;
-  const teams=s.maxPlayers===4&&['scopa','briscola'].includes(s.game.id);
+  const teams=isTeamRoom(s);
   const places=s.places??s.players.map((_,i)=>i);
   const rows=Array.from({length:s.maxPlayers},(_,place)=>{
     const i=places.indexOf(place), vacant=i<0, pc=s.bots[i];
@@ -1860,6 +1873,7 @@ function render() {
   const sameView=view!==null&&paintedView===view;
   const starting=app.querySelector('.waiting')&&state?.players.length===state?.maxPlayers;
   const scrollYBefore=sameView&&!starting?window.scrollY:0;
+  const meldScroll=sameView?app.querySelector('.club-felt .card-center')?.scrollTop:0;
   const stripOffsets=new Map();
   if(sameView)for(const strip of app.querySelectorAll('[data-scroll-key]')){
     if(strip.scrollLeft)stripOffsets.set(strip.dataset.scrollKey,strip.scrollLeft);
@@ -1873,7 +1887,7 @@ function render() {
   const chatFocused=focused?.id==='chat-input', cursor=chatFocused?focused.selectionStart:null;
   const richFocused=focused?.id==='chat-input-rich', richAt=richFocused?rich.getOffsets(focused):null;
   const inDock=Boolean(focused?.closest('.side-dock'));
-  const focusData=focused?.closest('#app')&&Object.entries(focused.dataset).find(([key])=>['tab','cell','computer','action','naval','discard','poker','hand','memory','seatInfo','edge','nim','go','bg'].includes(key));
+  const focusData=focused?.closest('#app')&&Object.entries(focused.dataset).find(([key])=>['tab','cell','pick','club','computer','action','naval','discard','poker','hand','memory','seatInfo','edge','nim','go','bg'].includes(key));
   const entry=restoring?'<section class="entry"><h1>Caricamento partita…</h1></section>':
     expired?'<section class="entry"><h1>Stanza non disponibile</h1><p>La partita potrebbe essere scaduta o il server locale potrebbe essere stato riavviato.</p><a class="primary" href="/">Torna alla Home</a></section>':
     restoreError?'<section class="entry"><h1>Connessione interrotta</h1><p>'+restoreError+'</p><button class="primary" data-action="restore">Riprova</button></section>':
@@ -1936,6 +1950,8 @@ function render() {
     }
     if(menu)menu.scrollTop=menuScroll;
   }
+  const meldArea=app.querySelector('.club-felt .card-center');
+  if(meldArea&&meldScroll)meldArea.scrollTop=meldScroll;
   if(stripOffsets.size)for(const strip of app.querySelectorAll('[data-scroll-key]')){
     const offset=stripOffsets.get(strip.dataset.scrollKey);
     if(offset!==undefined)strip.scrollLeft=offset;
@@ -2172,9 +2188,11 @@ function overCardTable(zone,x,y) {
   return zone.contains(document.elementFromPoint(x,y));
 }
 app.addEventListener('pointerdown',event=>{
-  const source=event.target.closest('[data-hand]:enabled');
-  if(!source||cardGesture||event.button!==0||!event.isPrimary)return;
-  const zone=source.closest('.card-table').querySelector('.card-center');
+  const source=event.target.closest('[data-hand]:enabled,[data-pick]:enabled');
+  if(!source||cardGesture||event.button!==0||!event.isPrimary||!acting())return;
+  const table=source.closest('.card-table,.club');
+  const zone=table.querySelector('.table-felt,.club-felt')??table.querySelector('.card-center');
+  if(!zone)return;
   cardGesture={source,zone,id:event.pointerId,startX:event.clientX,startY:event.clientY,frame:0};
   syncGrabCursor();
 });
@@ -2189,6 +2207,8 @@ window.addEventListener('pointermove',event=>{
       cancelCardGesture();
       return;
     }
+    if(!d.source.isConnected){cancelCardGesture();return;}
+    if(d.source.hasPointerCapture?.(d.id)===false&&event.buttons)d.source.setPointerCapture(d.id);
     const box=d.source.getBoundingClientRect();
     d.ghost=d.source.cloneNode(true);
     d.ghost.removeAttribute('data-hand');
@@ -2215,10 +2235,18 @@ window.addEventListener('pointermove',event=>{
 window.addEventListener('pointerup',event=>{
   const d=cardGesture;
   if(!d||event.pointerId!==d.id)return;
-  const play=d.ghost&&overCardTable(d.zone,event.clientX,event.clientY);
+  const play=d.source.isConnected&&d.ghost&&overCardTable(d.zone,event.clientX,event.clientY);
   cancelCardGesture();
   if(!d.ghost)return;
-  if(play&&acting()){draggedMove=true;playHand(d.source.dataset.hand);}
+  if(play&&acting()){
+    if(d.source.dataset.pick!==undefined){
+      const cards=[...new Set([...selection,Number(d.source.dataset.pick)])];
+      const hit=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-club]');
+      if(hit?.dataset.club.startsWith('add-'))send({type:'attach',cards,index:Number(hit.dataset.club.slice(4))});
+      else if(cards.length>=3)send({type:'meld',groups:[...groups,cards]});
+      else {cards.forEach(c=>selection.add(c));render();toast('Seleziona almeno tre carte per calare.');}
+    }else{draggedMove=true;playHand(d.source.dataset.hand);}
+  }
   ignoreClick=true;
   setTimeout(()=>{ignoreClick=false;},0);
 });
@@ -2238,7 +2266,7 @@ function clearBoardDrag() {
 }
 app.addEventListener('pointerdown',e=>{
   const source=e.target.closest('.chess .cell:enabled,.dama .cell:enabled');
-  if(boardDrag||!source||e.button!==0||!source.firstElementChild||!acting())return;
+  if(boardDrag||!source||!e.isPrimary||e.button!==0||!source.firstElementChild||!acting())return;
   const from=Number(source.dataset.cell), g=game();
   const destinations=new Set();
   for(const move of g.moves) {
@@ -2274,6 +2302,8 @@ window.addEventListener('pointermove',e=>{
   if(d?.pointer!==e.pointerId)return;
   if(!d.marker) {
     if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<7)return;
+    if(!d.source.isConnected){clearBoardDrag();return;}
+    if(e.buttons)d.source.setPointerCapture(e.pointerId);
     d.marker=document.createElement('div');
     d.marker.className='piece-ghost '+game().id;
     d.marker.style.width=d.source.getBoundingClientRect().width+'px';
@@ -2355,12 +2385,22 @@ app.addEventListener('click',async e=>{
   }
   if(d.create)nameDialog(d.create,{rival:d.rival});
   if(d.info)showModal(rules(d.info));
-  if(d.hand!==undefined&&acting()) {
-    if(e.detail===0||e.pointerType==='touch')playHand(d.hand);
-    else {
-      for(const button of app.querySelectorAll('[data-hand]'))button.classList.toggle('hand-picked',button===b);
-      if(e.detail===2)playHand(d.hand);
-    }
+  if(d.hand!==undefined&&acting()&&e.detail<2)playHand(d.hand);
+  if(d.pick!==undefined&&acting()){
+    const c=Number(d.pick);
+    if(selection.has(c))selection.delete(c);else selection.add(c);
+    render();
+    return;
+  }
+  if(d.club&&acting()){
+    const cards=[...selection],type=d.club;
+    if(type==='reset'){resetGroups();render();}
+    else if(type==='stage'){groups.push(cards);selection.clear();render();}
+    else if(type==='meld')send({type,groups:cards.length?[...groups,cards]:[...groups]});
+    else if(type.startsWith('add-'))send({type:'attach',cards,index:Number(type.slice(4))});
+    else if(type==='discard')send({type,card:cards[0]});
+    else send({type});
+    return;
   }
   if(d.take!==undefined&&acting())send({card:selectedCard,take:game().takes[selectedCard][Number(d.take)]});
   if(d.go!==undefined&&acting())send({at:Number(d.go)});

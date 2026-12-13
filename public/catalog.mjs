@@ -1,4 +1,10 @@
 export const catalog = {
+  tressette:{name:'Tressette',category:'Carte',color:'sand',players:['Posto 1','Posto 2'],seats:[4],
+    desc:'Rispondi al seme e porta la coppia a 21 punti.',source:['Sisal · Tressette','https://www.sisal.it/content/dam/new-dam/italy/canali/sisal-it/doc-pdf/giochi-di-carte/regolamenti-giochi/tressette.pdf']},
+  burraco:{name:'Burraco',category:'Carte',color:'mint',players:['Posto 1','Posto 2'],seats:[2,4],
+    desc:'Conquista il pozzetto e forma un burraco.',source:['Burraco · Regole','https://www.burraco.com/regoleburraco']},
+  scala40:{name:'Scala 40',category:'Carte',color:'peach',players:['Posto 1','Posto 2'],seats:[2,3,4,5,6],
+    desc:'Apri con 40 punti e chiudi con lo scarto.',source:['Sisal · Scala 40','https://www.sisal.it/content/dam/new-dam/italy/canali/sisal-it/doc-pdf/giochi-di-carte/regolamenti-giochi/scala40.pdf']},
   memory: {
     name:'Memory',category:'Carte',color:'mint',players:['Posto 1','Posto 2'],seats:[2,3,4],
     desc:'Ritrova le dodici coppie di uccelli dell’atlante illustrato.',

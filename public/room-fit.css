@@ -1,0 +1,139 @@
+/* Keep the controls reachable without moving the play surface. */
+.in-room .top-inner{height:48px}
+.in-room .top{background:#101713}
+.in-room .top-nav button,.in-room .top-nav a{min-height:44px}
+.in-room #app:has(.room-layout){padding-block:4px 8px}
+.in-room .match .banner-row{margin-bottom:5px}
+.in-room .match .banner-row>.banner{min-height:32px;padding:4px 10px;line-height:1.2;font-size:.91rem}
+.in-room .match .banner-row:has(button)>.banner{min-height:42px}
+.in-room .room-layout .match{padding:6px}
+.in-room .match-actions:empty{display:none}
+.in-room .match button{touch-action:manipulation}
+.in-room .hand button[data-hand]:enabled{touch-action:pan-x pinch-zoom;user-select:none;-webkit-touch-callout:none}
+.in-room .hand [data-hand] img{pointer-events:none}
+.in-room .hand [data-hand]:active{outline:2px solid var(--brass-hi)}
+.in-room .card-player .hand,.club .hand{overscroll-behavior-inline:contain}
+.in-room .table-felt.card-drop-hover,.club-felt.card-drop-hover{outline:3px solid var(--brass-hi)}
+.in-room .toast{bottom:auto;top:calc(var(--room-header-height,50px) + 4px);pointer-events:none}
+@media(min-width:1201px) and (min-height:821px){
+  .in-room .room-title.phase-header{margin:0 0 6px;grid-template-columns:minmax(0,1fr) auto}
+  .in-room .phase-header .room-heading h1{font:750 1.15rem/1.2 var(--text)}
+  .in-room .room-heading .room-thumbnail{display:none}
+  .in-room .phase-header .room-tools,.in-room .phase-header .room-identity{padding:4px 10px}
+  .in-room .room-byline{font-size:.77rem}
+}
+@media(max-width:1200px),(max-height:820px){
+  .in-room{--room-bar-height:max(46px,calc(1.3rem + 18px))}
+  .in-room .top-inner{height:100%}
+  .in-room #compact-room-title{font:750 1rem/1.15 var(--text)}
+  .in-room .room-layout.has-dock{display:block}
+  .in-room .match .banner-row .table-tools{display:none}
+  .in-room .compact-room-settings .table-tools{display:contents}
+  .in-room .compact-room-settings select{min-height:44px}
+  .in-room .room-layout{border-radius:14px}
+  .in-room .match .full-turn{display:none}
+  .in-room .match .compact-turn{display:inline}
+  .in-room .match .banner-row:not(:has(.chess-style-tool))>.banner{min-height:32px}
+}
+@media(max-width:760px),(max-width:960px) and (max-height:540px){
+  .in-room .card-player:not([hidden]){position:relative;margin-top:3px;padding-block:2px}
+  .in-room .card-player .card-moves:empty{min-height:24px}
+  .in-room .card-player .card-moves:empty::before{font-size:.75rem}
+  .in-room .table-uno .card-player .card-moves{min-height:44px}
+  .in-room .card-player .hand [data-hand]{min-width:44px}
+  .in-room .table-briscola .card-center{grid-template-rows:auto minmax(5.6rem,auto) 2.5rem}
+  .in-room .briscola-outcome{max-height:100%;overflow:auto}
+}
+@media(min-width:761px) and (max-height:700px) and (min-height:541px){
+  .in-room .card-table .table-stage{padding-block:26px}
+  .in-room .card-table .felt-grid{padding-block:8px}
+  .in-room .card-table .table-felt{min-height:180px}
+  .in-room .card-table .hand.fan{padding-bottom:6px}
+  .in-room .card-table .hand.fan>*{translate:none;rotate:none}
+}
+.club{max-width:1040px;margin:auto;min-width:0}
+.club-players,.club .hand,.club-actions,.club-pile{display:flex;align-items:center;gap:6px;justify-content:safe center;overflow-x:auto;scrollbar-width:thin;padding:4px}
+.club-players span{flex:none;padding:6px 10px;background:var(--surface-2);border-radius:10px;font-size:.82rem}
+.club-players [aria-current]{background:#325948;color:white;box-shadow:inset 0 0 0 1px var(--brass)}
+.club-score,.club-note{text-align:center;padding:5px 0;font:650 .88rem/1.3 var(--text);color:var(--brass-hi);min-height:32px}
+.club-note{color:var(--cream)}
+.club-felt{background:radial-gradient(ellipse at top,#196049,#083528);border:1px solid #53876f;border-radius:20px;overflow:hidden}
+.club-felt .card-center{height:clamp(128px,calc(100svh - 440px),340px);overflow:auto;overscroll-behavior:contain;display:flex;flex-wrap:wrap;justify-content:center;align-content:safe center;gap:6px;padding:8px;border-radius:0}
+.club-pile{width:100%;font-size:.84rem;min-height:40px}
+.club .mini{padding:5px 4px;border-radius:4px;background:ivory;flex:none;font:750 .86rem/1.25 var(--text)}
+.club .rosso{color:#ad1829}
+.club .nero{color:#111b20}
+.club-felt button{display:flex;flex-wrap:wrap;gap:3px;min-height:44px;padding:5px;max-width:100%;overflow-wrap:anywhere}
+.club-felt button:disabled{opacity:1;cursor:default}
+.club .hand{flex-wrap:nowrap;min-width:0;padding:9px 4px 4px}
+.club .hand>*{flex:none}
+.club-card{display:grid;align-content:space-between;justify-items:start;background:#fffbef;border:0;border-radius:7px;min-width:46px;width:clamp(46px,5vw,68px);height:clamp(68px,12svh,102px);padding:5px;font:800 clamp(.93rem,1.65vw,1.13rem)/1.1 var(--text)}
+.club-card b{justify-self:center;font-size:1.6rem}
+.club-card:disabled{opacity:.83}
+.club-card[aria-pressed=true]{transform:translateY(-5px);outline:3px solid var(--brass-hi);background:#fff1b7}
+.club-actions button{min-height:44px;padding:5px 11px;font-size:.86rem;flex:none}
+.club-actions button:not(:disabled){background:#234e40;color:white}
+.club .trick-card{min-width:0;width:22%;display:grid;justify-items:center;gap:4px}
+.club .trick-card small{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.club.trick-table .card-center .playing-card{height:clamp(60px,10svh,110px)}
+.club.trick-table .hand .playing-card{height:clamp(76px,14svh,140px)}
+@media(max-height:500px) and (min-width:600px){
+  .club{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px}
+  .club-players,.club-score{grid-column:1}
+  .club-felt{grid-column:1;grid-row:3/6}
+  .club-note,.club .hand,.club-actions{grid-column:2}
+  .club-note{grid-row:1}
+  .club .hand{grid-row:2/4}
+  .club-actions{grid-row:4}
+}
+/* A row of seats leaves the felt free for the stock, captures and scores. */
+@media(min-width:761px) and (min-height:541px),(min-width:961px){
+  .in-room :is(.table-scopa,.table-uno) .table-stage{padding:0 6px 12px}
+  .in-room :is(.table-scopa,.table-uno) .table-ring{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+  .in-room :is(.table-scopa,.table-uno) .table-seats{position:static;grid-row:1;display:flex;gap:8px;justify-content:safe center;pointer-events:auto;overflow:auto;scrollbar-width:thin;padding:3px}
+  .in-room :is(.table-scopa,.table-uno) .table-seats .seat{position:relative;inset:auto;transform:none;flex:none;max-width:14rem}
+  .in-room :is(.table-scopa,.table-uno) .seat-plate{min-height:44px;padding:4px 12px 4px 5px}
+  .in-room :is(.table-scopa,.table-uno) .seat-info{display:grid}
+  .in-room :is(.table-scopa,.table-uno) .seat-info>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .in-room :is(.table-scopa,.table-uno) :is(.turn-chip,.seat-count){display:none}
+  .in-room :is(.table-scopa,.table-uno) .seat-cards{position:absolute;z-index:-1;opacity:0}
+  .in-room .table-briscola .card-center{display:grid;grid-template-rows:auto minmax(8.7rem,auto) 2.5rem;align-items:center}
+  .in-room .table-briscola .briscola-outcome{margin:0;max-height:100%;overflow:auto}
+  .in-room .table-scopa:not(.table-briscola) .card-center .card-line{flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;scrollbar-width:thin}
+  .in-room .table-scopa:not(.table-briscola) .card-center .card-line>*{flex:none}
+  .in-room :is(.table-scopa,.table-uno) .card-player .hand{flex-wrap:nowrap;justify-content:safe center;overflow-x:auto;padding-top:30px;padding-bottom:calc(12px + var(--n-half,0) * var(--n-half,0) * 1.2px);scrollbar-width:thin}
+  .in-room :is(.table-scopa,.table-uno) .card-player .hand>*{flex:none}
+  .in-room .card-player .hand:not(.fan){padding-bottom:8px}
+  .in-room .table-uno .card-moves{min-height:44px}
+}
+@media(min-width:610px) and (max-width:960px) and (max-height:540px){
+  .in-room .table-briscola .card-center{grid-template-rows:auto minmax(4rem,auto) 2rem}
+  .in-room .card-table .felt-grid{padding-block:3px;gap:2px 6px}
+  .in-room .card-table .card-center{padding-block:2px}
+  .in-room .card-table .scopa-progress{min-height:0}
+  .in-room .card-table .table-stage{min-width:0}
+}
+.in-room .match .ship-drag,.in-room .match :is(.chess,.dama) .cell:enabled:has(>*){touch-action:none}
+.in-room .match :is(.chess,.dama) .cell{user-select:none;-webkit-touch-callout:none}
+.in-room .club-actions{gap:4px}
+.in-room .club-actions button{padding-inline:7px;font-size:.81rem}
+.in-room .club-note{min-height:2.9rem;display:grid;align-content:center}
+.in-room .club-felt .card-center{scrollbar-width:thin}
+.in-room .club-card{touch-action:pan-x pinch-zoom}
+.in-room .club-felt .card-center button{min-height:44px}
+.in-room .club-card:focus-visible{outline:3px solid var(--teal)}
+@media(max-width:360px){
+  .in-room .club-actions button{padding-inline:5px;font-size:.76rem}
+}
+.in-room .scopa-progress strong,.in-room .score-label b,.in-room .table-pile b,.in-room .felt-label,.in-room .board-hint{font-family:var(--text);font-style:normal;letter-spacing:normal}
+.in-room .table-scopa[data-seats="4"]:not(.table-briscola) :is(.stock,.bank){position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;padding:0}
+.in-room .table-scopa[data-seats="4"]:not(.table-briscola) .felt-side{position:relative}
+@media(min-width:761px) and (max-height:700px) and (min-height:541px){
+  .in-room :is(.table-scopa,.table-uno) .card-player .hand{padding-block:8px}
+  .in-room :is(.table-scopa,.table-uno) .hand>[data-hand]:enabled:hover{transform:translateY(-4px)}
+  .in-room :is(.table-scopa,.table-uno) .table-stage{padding-bottom:2px}
+  .in-room .table-uno .card-moves{margin-top:3px}
+}
+@media(min-width:761px) and (min-height:541px){
+  .in-room .table-scopa[data-seats="4"]:not(.table-briscola) .table-felt{min-height:clamp(190px,29svh,350px)}
+}

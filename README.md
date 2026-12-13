@@ -1,6 +1,6 @@
 # Tavolo
 
-Sedici giochi da fare con gli amici tramite link, oppure contro il computer. La sala carte comprende Memory, Scopa e Scopone scientifico, UNO, Briscola, Poker italiano e Poker Texas Hold’em. Gli altri tavoli sono Scacchi, Battaglia navale, Forza 4, Reversi, Tris, Dama italiana, Backgammon, Go, Nim e Punti e quadrati. Ogni stanza include la scheda **Regole**, la chat e il ripristino della partita.
+Diciannove giochi da fare con gli amici tramite link, oppure contro il computer. La sala carte comprende Memory, Scopa e Scopone scientifico, UNO, Briscola, Tressette, Burraco, Scala 40, Poker italiano e Poker Texas Hold’em. Gli altri tavoli sono Scacchi, Battaglia navale, Forza 4, Reversi, Tris, Dama italiana, Backgammon, Go, Nim e Punti e quadrati. Ogni stanza include la scheda **Regole**, la chat e il ripristino della partita.
 
 In **Memory · Atlante degli uccelli** da due a quattro giocatori cercano dodici coppie illustrate. Le carte si girano con un tocco o con Invio e Spazio. Le frecce spostano il fuoco tra le carte e il pulsante **Aa** mostra i nomi degli uccelli. Le incisioni di Robert Havell su disegno di John James Audubon provengono dalla National Gallery of Art di Washington. [Opere e attribuzioni](THIRD_PARTY_NOTICES.md#memory)
 
@@ -96,6 +96,9 @@ I test coprono motori, accesso ai posti, mosse concorrenti e duplicate e isolame
 
 | Gioco di carte | Posti | Come si conclude |
 | --- | --- | --- |
+| Tressette | 4 | Coppie alternate, obbligo di rispondere al seme, 21 punti senza accusi. |
+| Burraco | 2 o 4 | Una smazzata, pozzetti, burraco pulito o sporco. Senza semipulito né recupero della matta. |
+| Scala 40 | da 2 a 6 | Una smazzata. Apertura anche con più gruppi, raccolta dopo l’apertura, senza sostituzione del jolly. |
 | Scopa | 2 | Ogni mazzo comprende sei distribuzioni di tre carte a testa. Dopo l’ultima si contano i punti. La partita termina a 11 o più con un vantaggio. |
 | Scopone scientifico | 4, a coppie | Dieci carte per posto in una sola distribuzione. A fine mazzo vince chi è in vantaggio con almeno 21 punti (oppure 11 a scelta). In parità si continua. |
 | Briscola | 2 oppure 4 a coppie | Si giocano tutte le quaranta carte. Vince chi prende almeno 61 dei 120 punti. A 60 pari si pareggia. |
