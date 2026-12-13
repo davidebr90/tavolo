@@ -1,4 +1,6 @@
 /* Each hand has its own stacking context. Its cards never compete with dialogs. */
+/* Offscreen seats can receive cards without enlarging the page. */
+#table-motion{position:absolute;inset:0;pointer-events:none;overflow-x:clip;z-index:32}
 .in-room .hand{isolation:isolate}
 .in-room .match .hand>[data-hand],.in-room .match .hand>.caption-card,
 .in-room .match .hand>.caption-card:has([data-hand]:enabled):hover{

@@ -243,7 +243,7 @@ function ghostBox(rect,content,host='') {
   box.style.height=rect.height+'px';
   if(typeof content==='string')box.innerHTML=content;
   else box.append(content);
-  document.body.append(pin(box));
+  appendMotion(pin(box));
   return box;
 }
 const place=(r,scale=1,lift=0)=>`translate(${r.left}px,${r.top-lift}px) scale(${scale})`;
@@ -315,6 +315,10 @@ export function playTableEffects(effects) {
   try {for(const start of effects)start();}
   finally {batchScroll=null;}
 }
+// The absolute layer shares document coordinates with the original flight paths.
+function appendMotion(el){
+  (document.getElementById?.('table-motion')??document.body).append(el);
+}
 function pin(el,scroll=batchScroll) {
   el.style.left=(scroll?.[0]??(globalThis.scrollX||0))+'px';
   el.style.top=(scroll?.[1]??(globalThis.scrollY||0))+'px';
@@ -368,7 +372,7 @@ function startFlight({face,back='',from,to,duration=640,flip=false,arrival,scope
   el.style.width=to.width+'px';
   el.style.height=to.height+'px';
   el.innerHTML='<div class="fx-card-inner'+(flip?' is-flipping':'')+'">'+(flip?'<div class="fx-face fx-back">'+back+'</div><div class="fx-face fx-front">'+face+'</div>':'<div class="fx-face">'+face+'</div>')+'</div>';
-  document.body.append(pin(el,scroll));
+  appendMotion(pin(el,scroll));
   const s0=from.width/to.width;
   const x0=from.left+from.width/2-to.width/2, y0=from.top+from.height/2-to.height/2;
   const x1=to.left, y1=to.top, lift=rise??Math.max(36,Math.hypot(x1-x0,y1-y0)*.22);
@@ -408,7 +412,7 @@ function overlay(tag,className) {
   const el=document.createElement(tag);
   el.className=className;
   el.setAttribute('aria-hidden','true');
-  document.body.append(pin(el));
+  appendMotion(pin(el));
   return el;
 }
 function makeHand(width,color) {
