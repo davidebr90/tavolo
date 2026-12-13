@@ -1,6 +1,22 @@
 // Rule cards for the Regole tab. Each section is [title, text or list, kind].
 // kind 'warn' marks penalties and special cases, 'tip' marks strategy advice.
 export const guides={
+  tressette:[
+    ['A coppie','I posti 1 e 3 sfidano 2 e 4. Dieci carte a testa, senza briscola né accusi.'],
+    ['La presa','Rispondi al seme iniziale se lo possiedi. In ordine di forza contano tre, due, asso, re, cavallo, fante, sette, sei, cinque e quattro. Chi prende apre la presa successiva.'],
+    ['Traguardo','Un asso vale tre terzi, figure, due e tre valgono un terzo ciascuno. L’ultima presa vale un punto. A fine mazzo si sommano solo i punti interi. Vince la coppia in vantaggio a 21 o più.']
+  ],
+  burraco:[
+    ['Una smazzata','In due o a coppie alternate. Pesca o raccogli tutti gli scarti. Se raccogli una sola carta non puoi scartarla subito.'],
+    ['Cala o allunga','Seleziona almeno tre carte di valore uguale o consecutive dello stesso seme. Premi Cala, oppure tocca una combinazione della tua squadra per allungarla. Una matta per gioco, jolly o due. Il due del seme al suo posto è naturale.'],
+    ['Pozzetto e chiusura','Finita la mano prendi il pozzetto, subito se non hai scartato. Per chiudere serve un gioco di almeno sette carte e uno scarto diverso da jolly o due. La smazzata finisce anche con due carte nel mazzo.'],
+    ['Punti','Conta le carte calate e sottrai quelle in mano. Dal 3 al 7 valgono 5, da 8 a re 10, asso 15, due 20 e jolly 30. Burraco pulito 200, con matta 100, chiusura 100, pozzetto non preso −100. Variante senza semipulito né recupero della matta.']
+  ],
+  scala40:[
+    ['Una smazzata','Tredici carte a testa. Pesca dal mazzo. In questa variante puoi prendere l’ultimo scarto solo dopo l’apertura. Non puoi riscartarlo subito.'],
+    ['Apri a 40','Seleziona almeno tre valori uguali di semi diversi o una scala dello stesso seme. Un jolly per gioco. Usa Gruppo + per tenere da parte più giochi, poi Cala per aprire con almeno 40 punti complessivi.'],
+    ['Chiudi','Dopo l’apertura puoi legare le carte selezionate toccando un gioco sul tavolo. In questa versione il jolly non si recupera. Conserva uno scarto finale. Se il mazzo finisce vince chi ha meno punti in mano. Figure 10, asso 11, jolly 25.']
+  ],
   memory:[
     ['Le carte','Da due a quattro giocatori cercano dodici coppie di uccelli su un tavolo di ventiquattro carte coperte. Puoi giocare anche contro il computer.'],
     ['Il tuo turno','Gira una carta e poi una seconda. Due figure uguali restano scoperte, valgono un punto e ti danno un altro turno. Due figure diverse restano visibili per un momento, poi si ricoprono e il turno passa al posto successivo.'],
@@ -41,14 +57,14 @@ export const guides={
   ],
   scopa:[
     ['Mazzo, mano e partita','Una smazzata è un mazzo intero di 40 carte. A due giocatori comprende sei mani da tre carte a testa, nello Scopone una sola distribuzione da dieci. Quando il mazzo da pescare è vuoto si giocano ancora le carte in mano. Dopo l’ultima giocata si assegnano i punti. Se la partita prosegue, si mescola un nuovo mazzo e il punteggio totale resta.'],
-    ['Scopone scientifico · 4 giocatori','I posti 1 e 3 giocano contro 2 e 4. Dieci carte a testa, nessuna sul tavolo. Le prese e i punti sono della coppia. Tavolo gioca a 11 punti.'],
+    ['Scopone scientifico · 4 giocatori','I posti 1 e 3 giocano contro 2 e 4. Dieci carte a testa, nessuna sul tavolo. Le prese e i punti sono della coppia. Si gioca a 21 punti, oppure a 11 se chi crea la stanza sceglie la partita breve.'],
     ['Scopa classica · 2 giocatori','Tavolo distribuisce tre carte a testa e dispone quattro carte scoperte. Quando entrambi finiscono le carte in mano, distribuisce altre tre a testa finché c’è mazzo. Asso vale 1, le carte numeriche il proprio numero, fante 8, cavallo 9 e re 10.'],
     ['Prese e priorità','Se giochi un 7 e sul tavolo c’è un 7, devi prendere un solo 7, anche con un 3 e un 4 disponibili. Se manca il 7 puoi prendere il 3 e il 4, o un’altra combinazione che faccia 7. Quando ci sono più prese valide, Tavolo ti fa scegliere e ti mostra in anteprima le carte di ogni presa.'],
     ['Scopa e ultime carte','Svuotare il tavolo con una presa vale un punto, salvo nell’ultima giocata della smazzata. Le carte rimaste sul tavolo vanno a chi ha fatto l’ultima presa.'],
     ['Punteggio della smazzata','Oltre alle scope vale un punto ciascuno per maggioranza di carte, maggioranza di denari, settebello (7 di denari) e primiera. Con 20 carte a testa, 5 denari a testa o primiera pari, quel punto non si assegna. I punti sicuri sotto le prese sono quelli che l’avversario non può più toglierti.'],
     ['Come si calcola la primiera','Si sceglie la miglior carta presa di ciascuno dei quattro semi. Valori: 7 = 21, 6 = 18, asso = 16, 5 = 15, 4 = 14, 3 = 13, 2 = 12, figure = 10. Vince la somma maggiore. Serve almeno una carta per seme.'],
     ['Penalità e casi particolari',['Se la carta che giochi può prendere, la presa è obbligatoria: Tavolo non ti lascia posarla sul tavolo.','Se nella distribuzione iniziale escono tre o più re sul tavolo, Tavolo rimescola e ridistribuisce.','La scopa fatta con l’ultima carta della smazzata non vale punto.','Non esistono errori di conteggio: prese e punti sono calcolati in automatico.'],'warn'],
-    ['Fine partita e mazzi','Vince chi, a fine smazzata, raggiunge almeno 11 punti e supera l’avversario. Se siete pari si gioca ancora. Il menu Mazzo cambia l’aspetto delle carte.'],
+    ['Fine partita e mazzi','Vince chi, a fine smazzata, raggiunge la soglia prevista (11 nella Scopa a due) e supera l’avversario. Se siete pari si gioca ancora. Il menu Mazzo cambia l’aspetto delle carte.'],
     ['Trucchi',['Conta le carte uscite: sapere quanti 7 e quanti denari mancano ti dice cosa conviene prendere.','I 7 valgono doppio: per la primiera e, quello di denari, per il settebello.','Dopo la tua giocata somma le carte rimaste: se il totale è 10 o meno, l’avversario potrebbe prenderle tutte con una carta e fare scopa.','Se puoi, lascia sul tavolo carte che sommano più di 10: nessuna carta singola può spazzarle.','Tieni una carta alta per la fine: l’ultima presa porta via tutto ciò che resta.','Nello Scopone gioca per il compagno: lascia prese facili a lui e mai una scopa agli avversari.'],'tip']
   ],
   uno:[

@@ -1,12 +1,12 @@
 # Tavolo
 
-Sedici giochi da fare con gli amici tramite link, oppure contro il computer. La sala carte comprende Memory, Scopa e Scopone scientifico, UNO, Briscola, Poker italiano e Poker Texas Hold’em. Gli altri tavoli sono Scacchi, Battaglia navale, Forza 4, Reversi, Tris, Dama italiana, Backgammon, Go, Nim e Punti e quadrati. Ogni stanza include la scheda **Regole**, la chat e il ripristino della partita.
+Diciannove giochi da fare con gli amici tramite link, oppure contro il computer. La sala carte comprende Memory, Scopa e Scopone scientifico, UNO, Briscola, Tressette, Burraco, Scala 40, Poker italiano e Poker Texas Hold’em. Gli altri tavoli sono Scacchi, Battaglia navale, Forza 4, Reversi, Tris, Dama italiana, Backgammon, Go, Nim e Punti e quadrati. Ogni stanza include la scheda **Regole**, la chat e il ripristino della partita.
 
 In **Memory · Atlante degli uccelli** da due a quattro giocatori cercano dodici coppie illustrate. Le carte si girano con un tocco o con Invio e Spazio. Le frecce spostano il fuoco tra le carte e il pulsante **Aa** mostra i nomi degli uccelli. Le incisioni di Robert Havell su disegno di John James Audubon provengono dalla National Gallery of Art di Washington. [Opere e attribuzioni](THIRD_PARTY_NOTICES.md#memory)
 
 ## Gioca a Tavolo
 
-Sul telefono la barra in alto tiene a portata di mano audio e **Menu**. Dal menu puoi invitare gli amici, leggere le regole e aprire la chat. Negli scacchi e nella dama trovi anche le mosse. Chiudi il pannello per tornare allo stesso punto della partita.
+Sul telefono la barra in alto tiene a portata di mano audio e **Menu**. Invita gli amici dalla sala di attesa. Dal menu puoi leggere le regole e aprire la chat. Negli scacchi e nella dama trovi anche le mosse. Chiudi il pannello per tornare allo stesso punto della partita.
 
 In **Battaglia navale** lo scontro si apre sulle acque nemiche. Scorri il campo lateralmente o usa i due pulsanti per passare alla tua flotta. Se arriva un colpo mentre miri, il campo che hai scelto resta in vista.
 
@@ -64,6 +64,8 @@ Ogni stanza mantiene gli ultimi 50 messaggi, con un massimo di 280 caratteri per
 
 Ogni gioco si può giocare contro il computer. Nella finestra di creazione scegli quanti posti affidargli e il livello: facile, normale o difficile. Nei giochi a più posti puoi mescolare persone e computer, per esempio un tavolo di poker da sei con due amici e tre computer.
 
+Nella **sala d’attesa** chi crea la stanza può scegliere **Aggiungi PC** accanto a ogni posto libero o completare il tavolo in un colpo solo. **Libera** riapre il posto agli amici. In Scopone e Briscola a quattro i posti 1 e 3 sono compagni, come il 2 e il 4. La partita parte appena si riempie l’ultimo posto. I PC aggiunti in sala usano il livello scelto alla creazione, oppure il livello normale.
+
 - Il computer gioca sul server e vede solo ciò che vedrebbe una persona a quel posto: non conosce le carte degli altri né la flotta avversaria.
 - Scacchi, Dama, Reversi e Forza 4 cercano la mossa migliore qualche mossa in avanti. Nim e Tris, al livello difficile, non sbagliano. Go gioca da principiante.
 - A carte e a Battaglia navale segue le regole pratiche di un buon giocatore: a Scopa conta denari, sette e scope, a Briscola dosa carichi e briscole, a poker stima le probabilità della propria mano.
@@ -94,8 +96,11 @@ I test coprono motori, accesso ai posti, mosse concorrenti e duplicate e isolame
 
 | Gioco di carte | Posti | Come si conclude |
 | --- | --- | --- |
+| Tressette | 4 | Coppie alternate, obbligo di rispondere al seme, 21 punti senza accusi. |
+| Burraco | 2 o 4 | Una smazzata, pozzetti, burraco pulito o sporco. Senza semipulito né recupero della matta. |
+| Scala 40 | da 2 a 6 | Una smazzata. Apertura anche con più gruppi, raccolta dopo l’apertura, senza sostituzione del jolly. |
 | Scopa | 2 | Ogni mazzo comprende sei distribuzioni di tre carte a testa. Dopo l’ultima si contano i punti. La partita termina a 11 o più con un vantaggio. |
-| Scopone scientifico | 4, a coppie | Dieci carte per posto in una sola distribuzione. Il punteggio si conta a mazzo concluso. |
+| Scopone scientifico | 4, a coppie | Dieci carte per posto in una sola distribuzione. A fine mazzo vince chi è in vantaggio con almeno 21 punti (oppure 11 a scelta). In parità si continua. |
 | Briscola | 2 oppure 4 a coppie | Si giocano tutte le quaranta carte. Vince chi prende almeno 61 dei 120 punti. A 60 pari si pareggia. |
 | Poker italiano | 2–6 | Cinque carte coperte, invito di una fiche, apertura e un cambio fino a quattro carte. Vince chi raccoglie le fiches del tavolo. |
 | Poker Texas Hold’em | 2–10 | Due carte personali, cinque comuni, bui 1/2, puntate no-limit e piatti laterali. Vince l’ultimo giocatore con fiches. |

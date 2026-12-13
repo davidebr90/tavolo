@@ -1,0 +1,45 @@
+import {rank,suit,meld} from './melds.mjs';
+
+export const clubIds=['scala40','burraco','tressette'];
+const faces=['★','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const suits=['♣','♦','♥','♠'];
+const colors=['nero','rosso','rosso','nero'];
+const face=c=>rank(c)?faces[rank(c)]+suits[suit(c)]:'Jolly';
+const ink=c=>rank(c)?colors[suit(c)]:'rosso';
+const chip=c=>'<span class="mini '+ink(c)+'">'+face(c)+'</span>';
+const button=(key,text,ok)=>'<button class="outline" data-club="'+key+'" '+(ok?'':'disabled')+'>'+text+'</button>';
+export function clubTable(s,{escape,active,playingCard,selection,groups}){
+  const g=s.game,t=g.id==='tressette',b=g.id==='burraco',draw=g.phase==='draw';
+  const names=s.players.map((name,i)=>'<span '+(g.turn===i&&g.result===null?'aria-current="true"':'')+'>'+
+    ((b||t)&&s.maxPlayers===4?'S'+(i%2+1)+' · ':'')+escape(name)+(s.bots[i]?' (PC)':'')+(i===s.side&&!s.spectator?' · tu':'')+
+    ' · '+g.handCounts[i]+' carte</span>').join('');
+  let scores='',center='',actions='',note='',hand='';
+  if(t){
+    scores='Mazzo '+g.round+' · '+g.scores.join(' – ')+' / 21 · Terzi '+g.thirds.join(' – ');
+    const plays=g.trick.length?g.trick:g.previous?.trick??[];
+    note=g.trick.length?'Rispondi al seme, se puoi':g.previous?'Presa di '+escape(s.players[g.previous.winner]):'Inizia la prima presa';
+    center=plays.map(p=>'<span class="trick-card">'+playingCard('scopa',p.card)+'<small>'+escape(s.players[p.side])+'</small></span>').join('');
+    hand=g.hand.map(c=>playingCard('scopa',c,'data-hand="'+c+'"',active&&g.playable.includes(c))).join('');
+  }else{
+    scores=g.result!==null?'Punteggi finali · '+g.scores.join(' / '):'Mazzo '+g.remaining+' · Scarti '+g.pileCount+
+      (b?' · Pozzetti '+g.taken.map(v=>v?'✓':'–').join(' / '):g.opened?' · Aperto':' · Apertura 40');
+    const chosen=[...selection],staged=groups.flat();
+    const points=groups.reduce((sum,cards)=>sum+meld(cards,b).points,0)+(meld(chosen,b)?.points??0);
+    note=g.result!==null?'Fine smazzata':!active?'In attesa della giocata':draw?'Pesca o raccogli dagli scarti':
+      (!b&&!g.opened?'Apertura '+points+' / 40 · ':'')+(chosen.length?chosen.length+' selezionate':'Scegli le carte da calare o scartare');
+    center='<div class="club-pile" data-scroll-key="pile">Scarti '+(g.pile.map(chip).join('')||'–')+'</div>'+
+      g.melds.map((m,i)=>button('add-'+i,(b?'S'+(m.owner+1):escape(s.players[m.owner]))+' '+m.cards.map(chip).join('')+
+        (m.cards.length>=7&&b?' Burraco':'')+(active&&chosen.length?' +':''),active&&!draw&&chosen.length&&(b?m.owner===s.side%2:g.opened))).join('')+
+      groups.map(cards=>'<div class="club-pile">In preparazione '+cards.map(chip).join('')+'</div>').join('');
+    hand=[...g.hand].sort((a,c)=>suit(a)-suit(c)||rank(a)-rank(c)).map(c=>
+      '<button data-pick="'+c+'" aria-pressed="'+selection.has(c)+'" class="club-card '+ink(c)+'" '+(active&&!draw&&!staged.includes(c)?'':'disabled')+'>'+
+      '<span>'+face(c)+'</span><b>'+(rank(c)?suits[suit(c)]:'★')+'</b></button>').join('');
+    if(draw)actions=button('draw','Pesca',active)+button('collect',b?'Prendi scarti':'Prendi '+(g.pile.length?face(g.pile.at(-1)):'scarto'),active&&g.collect);
+    else if(g.result===null)actions=(!b&&!g.opened?button('stage','Gruppo +',active&&meld(chosen,b)):'')+
+      button('meld','Cala',active&&(chosen.length||groups.length))+button('discard','Scarta',active&&!groups.length&&chosen.length===1&&g.discards.includes(chosen[0]))+
+      button('reset','Annulla',chosen.length||groups.length);
+  }
+  return '<section class="club '+(t?'card-table table-scopa trick-table':'')+'"><div class="club-players" data-scroll-key="roster">'+names+'</div>'+
+    '<div class="club-score">'+scores+'</div><div class="club-felt"><div class="card-center">'+center+'</div></div>'+
+    '<div class="club-note" role="status">'+note+'</div>'+(s.spectator?'':'<div class="hand" data-scroll-key="hand">'+hand+'</div><div class="club-actions">'+actions+'</div>')+'</section>';
+}

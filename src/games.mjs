@@ -1,3 +1,5 @@
+import {startTressette,playTressette,viewTressette} from './tressette.mjs';
+import {rummyIds,startRummy,playRummy,viewRummy} from './rummy.mjs';
 import { chessStart, chessMoves, chessPlay, chessHistory, checked, canClaimDraw } from './chess.mjs';
 import { startCards, playCards, viewCards } from './cards.mjs';
 import { startBriscola, playBriscola, viewBriscola } from './briscola.mjs';
@@ -6,7 +8,7 @@ import { pokerIds, startPoker, playPoker, viewPoker } from './poker.mjs';
 import { strategyIds, strategyStart, strategyPlay, strategyView } from './strategy.mjs';
 
 const cards=['scopa','uno'];
-export const games=['chess','naval','four','reversi','tris','dama',...cards,'briscola',...pokerIds,...strategyIds,'memory'];
+export const games=['tressette',...rummyIds,'chess','naval','four','reversi','tris','dama',...cards,'briscola',...pokerIds,...strategyIds,'memory'];
 const grid=(n)=>Array(n).fill(0);
 const adjacent=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
 const diagonals=adjacent.filter(([r,c])=>r&&c);
@@ -39,6 +41,8 @@ export function start(id,options={}) {
   if(!games.includes(id)) throw new Error('Gioco non disponibile.');
   if(id==='chess') return chessStart();
   if(id==='memory') return startMemory(options);
+  if(id==='tressette')return startTressette(options);
+  if(rummyIds.includes(id))return startRummy(id,options);
   if(cards.includes(id)) return startCards(id,options);
   if(id==='briscola') return startBriscola(options);
   if(pokerIds.includes(id)) return startPoker(id,options);
@@ -140,6 +144,8 @@ export function play(s,action,side=s.turn) {
   if(side!==s.turn) throw new Error('Aspetta il tuo turno.');
   if(s.id==='chess') return chessPlay(s,action);
   if(s.id==='memory') return playMemory(s,action);
+  if(s.id==='tressette')return playTressette(s,action);
+  if(rummyIds.includes(s.id))return playRummy(s,action);
   if(cards.includes(s.id)) return playCards(s,action);
   if(s.id==='briscola') return playBriscola(s,action,side);
   if(pokerIds.includes(s.id)) return playPoker(s,action);
@@ -194,6 +200,8 @@ export function play(s,action,side=s.turn) {
 }
 export function view(s,side) {
   if(s.id==='memory') return viewMemory(s);
+  if(s.id==='tressette')return viewTressette(s,side);
+  if(rummyIds.includes(s.id))return viewRummy(s,side);
   if(cards.includes(s.id)) return viewCards(s,side);
   if(s.id==='briscola') return viewBriscola(s,side);
   if(pokerIds.includes(s.id)) return viewPoker(s,side);

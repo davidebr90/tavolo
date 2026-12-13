@@ -1,6 +1,6 @@
 #compact-room-title,#room-menu-toggle,#room-menu-scrim,.compact-room-settings{display:none}
 
-@media (max-width:760px), (max-width:960px) and (max-height:540px){
+@media (max-width:1200px), (max-height:820px){
   .in-room{
     --room-bar-height:max(50px,calc(1.3rem + 18px));
     --room-header-height:calc(var(--room-bar-height) + env(safe-area-inset-top,0px));

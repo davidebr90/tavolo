@@ -651,10 +651,7 @@ function nextAnnouncement() {
   el.className='fx-announce tone-'+item.tone;
   el.setAttribute('aria-hidden','true');
   el.style.setProperty('--hold',item.hold+'ms');
-  let letter=0;
-  const words=item.text.split(/\s+/u).map(word=>'<span class="fx-word">'+
-    Array.from(word,ch=>'<i style="--i:'+letter+++'">'+html(ch)+'</i>').join('')+'</span>');
-  el.innerHTML='<span class="fx-rays"></span><strong>'+words.join(' ')+'</strong>'+
+  el.innerHTML='<span class="fx-rays"></span><strong>'+html(item.text)+'</strong>'+
     (item.sub?'<small>'+html(item.sub)+'</small>':'');
   document.body.append(el);
   announceTimer=setTimeout(()=>{el.remove();announcement=null;nextAnnouncement();},item.hold+650);

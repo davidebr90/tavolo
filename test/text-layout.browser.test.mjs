@@ -45,7 +45,7 @@ test('Long names, turn banners and fleet controls stay inside their boxes', {
   await open('scopa',false);
   for(const width of [320,1440]){
     await page.setViewportSize({width,height:850});
-    await fits('.seat.me .seat-plate');
+    await fits('.waiting .human b');
   }
   await page.setViewportSize({width:320,height:850});
   const chess=await open('chess',true);
