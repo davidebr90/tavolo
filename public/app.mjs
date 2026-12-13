@@ -1,3 +1,5 @@
+import {cardView} from './card-view.mjs';
+import {officeControls,officeHome,currentOffice,registerOffice} from './offices.mjs';
 import {salonTable,salonArt,faces,traits} from './salon.mjs';
 import {installTableMenu} from './table-menu.mjs';
 import {commands,roomList,checkpointTime} from './game-menu.mjs';
@@ -206,6 +208,7 @@ async function api(path='',body,room=code,seat=token,pollCache) {
     headers,
     body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(9000)
   });
+  if(response.status===401&&!response.headers.has('Content-Type'))location.reload();
   if(response.status===304&&pollCache?.state)return pollCache.state;
   const data=await response.json().catch(()=>null);
   if(!response.ok) throw Object.assign(new Error(data?.error||'Richiesta non riuscita.'),{status:response.status});
@@ -250,6 +253,10 @@ function accept(next,{joining=false,reconnect=false}={}) {
   if(busy&&state&&next.version>state.version) {
     if(!held||next.version>=held.version)held=next;
     return;
+  }
+  if((next.requestRevision??0)>=(state?.requestRevision??0)){
+    officeUI.notify(code,next);
+    if(state&&next.version===state.version)state={...state,requests:next.requests,requestRevision:next.requestRevision};
   }
   if(state && next.version===state.version) {
     if((next.chatVersion??0)>(state.chatVersion??0)) {
@@ -387,7 +394,7 @@ async function restoreRoom() {
     live();
   } catch(error) {
     expired=error.status===404;
-    restoreError='Connessione alla stanza non riuscita.';
+    restoreError='Connessione alla partita non riuscita.';
     connected=false;
     if(expired)state=null;
     else if(state)live();
@@ -464,7 +471,7 @@ function dialogForm(title,label,submitText,handler,value='',formatted=false) {
   } else if(value)input.select();else input.focus();
   form.onsubmit=async e=>{
     e.preventDefault();
-    const button=form.querySelector('button');
+    const button=form.querySelector('.form-row .primary');
     button.disabled=true;
     try {await handler(input.value.trim());modal.close();}
     catch(error){form.querySelector('.error').textContent=error.message;}
@@ -472,22 +479,24 @@ function dialogForm(title,label,submitText,handler,value='',formatted=false) {
   };
 }
 function enterDialog() {
-  dialogForm('Entra in una stanza','Link o codice stanza','Continua',value=>{
+  dialogForm('Entra in una partita','Link o codice partita','Continua',value=>{
     let target=value;
     try{target=new URL(value).searchParams.get('stanza')??'';}catch{}
-    if(!codePattern.test(target)) throw Error('Inserisci un link o un codice stanza valido.');
+    if(!codePattern.test(target)) throw Error('Inserisci un link o un codice partita valido.');
     location.assign('/?stanza='+target);
   });
 }
 function nameDialog(gameId,{rival}={}) {
   let room=code??random(12), seat=token??random(32);
-  dialogForm(gameId?'Crea stanza · '+catalog[gameId].name:'Entra nella partita','Il tuo nickname',gameId?'Crea stanza':'Entra',async name=>{
+  dialogForm(gameId?'Crea partita · '+catalog[gameId].name:'Entra nella partita','Il tuo nickname',gameId?'Crea partita':'Entra',async name=>{
     const options=gameId==='naval'?{size:Number(modal.querySelector('#sea-size').value),ships:Number(modal.querySelector('#ship-count').value)}:modal.querySelector('#room-players')?{players:Number(modal.querySelector('#room-players').value)}:undefined;
     if(gameId==='scopa'&&options?.players===4)options.target=Number(modal.querySelector('#room-target').value);
     const roomName=modal.querySelector('#room-name')?.value;
     const bots=Number(modal.querySelector('#room-bots')?.value??0);
     const setup=bots?{...options,bots,level:Number(modal.querySelector('#room-level').value)}:options;
-    const next=await api(gameId?'':'/join',gameId?{game:gameId,name,options:setup,roomName,format:'basic'}:{name,format:'basic'},room,seat);
+    const office=gameId?await registerOffice(parseChat(name).text.trim()):undefined;
+    const next=await api(gameId?'':'/join',gameId?{game:gameId,name,office,options:setup,roomName,format:'basic'}:{name,format:'basic'},room,seat);
+    if(!gameId&&next.office)registerOffice(parseChat(name).text.trim(),next.office).catch(()=>{});
     code=room;token=seat;watching=false;
     localStorage.setItem('tavolo:'+code,token);
     localStorage.setItem('tavolo:nickname',name);
@@ -496,8 +505,8 @@ function nameDialog(gameId,{rival}={}) {
     setConnected(true);
     accept(next,{joining:true});
     live();
-  },localStorage.getItem('tavolo:nickname')??'',true);
-  if(gameId)modal.querySelector('.form').insertAdjacentHTML('afterbegin','<label class="room-name-label" for="room-name">Nome della stanza <input id="room-name" maxlength="48" placeholder="Facoltativo"></label>');
+  },localStorage.getItem('tavolo:nickname')||localStorage.getItem('office-name')||'',true);
+  if(gameId)modal.querySelector('.form').insertAdjacentHTML('afterbegin','<label class="room-name-label" for="room-name">Ufficio '+currentOffice+' · Nome partita <input id="room-name" maxlength="48" placeholder="Facoltativo"></label>');
   if(gameId) {
     const counts=catalog[gameId].seats??[2];
     const description=n=>gameId==='scopa'?(n===4?'Scopone scientifico · Due coppie, posti alternati. Dieci carte ciascuno, tavolo vuoto.':'Scopa classica · Tre carte ciascuno e quattro sul tavolo.'):gameId==='briscola'&&n===4?'Due coppie a posti alternati. Si gioca una smazzata da 120 punti.':n+' posti. La partita inizia quando tutti sono entrati.';
@@ -517,9 +526,9 @@ function nameDialog(gameId,{rival}={}) {
       const n=places(), bots=Number(botSelect.value);
       full=bots===n-1;
       levelField.hidden=!bots;
-      note.textContent=!bots?'Invita gli amici con il link. In sala d’attesa puoi assegnare i posti liberi al computer.':full?'Si gioca subito: il computer occupa '+(n===2?'l’altro posto.':'gli altri '+bots+' posti.'):
-        'Il computer occupa '+bots+(bots===1?' posto':' posti')+'. '+(n-1-bots===1?'Un posto resta':'Gli altri '+(n-1-bots)+' restano')+' per chi inviti.';
-      submit.textContent=full?'Gioca':'Crea stanza';
+      note.textContent=!bots?'La partita sarà visibile nell’ufficio. In attesa puoi assegnare posti al computer.':full?'Si gioca subito: il computer occupa '+(n===2?'l’altro posto.':'gli altri '+bots+' posti.'):
+        'Il computer occupa '+bots+(bots===1?' posto':' posti')+'. '+(n-1-bots===1?'Un posto resta':'Gli altri '+(n-1-bots)+' restano')+' per gli altri membri.';
+      submit.textContent=full?'Gioca':'Crea partita';
     };
     const paintBots=()=>{
       if(gameId==='scopa')modal.querySelector('#target-field').hidden=places()!==4;
@@ -551,7 +560,7 @@ function renameDialog() {
     localStorage.setItem('tavolo:nickname',name);
     profileUpdate({nickname:name});
     paintRooms();
-    if(results.some(result=>result.status==='rejected'))throw Error('Alcune stanze non sono state aggiornate. Riprova quando la connessione è disponibile.');
+    if(results.some(result=>result.status==='rejected'))throw Error('Alcune partite non sono state aggiornate. Riprova quando la connessione è disponibile.');
     toast('Nickname aggiornato.');
   },state?.playerMarkup?.[state.side]??state?.players?.[state.side]??localStorage.getItem('tavolo:nickname')??'',true);
 }
@@ -586,13 +595,14 @@ function art(id) {
 function lobby() {
   const seats=savedSeats();
   const requested=new URLSearchParams(location.search).get('vista');
-  const dashboard=requested==='partite'||(!requested&&seats.length>0);
-  const nav='<nav class="dashboard-nav" aria-label="Menu Home"><a href="/?vista=partite" '+(dashboard?'aria-current="page"':'')+'>Partite in corso</a><a href="/?vista=giochi" '+(!dashboard?'aria-current="page"':'')+'>Esplora giochi</a></nav>';
-  if(dashboard) return nav+'<section class="catalog"><div class="section-head"><div><span class="eyebrow">Le tue stanze</span><h1>Partite <em>in corso</em></h1><p>Riprendi una stanza o controlla a chi tocca.</p>'+profileHint()+'</div><a class="primary" href="/?vista=giochi">'+icon('plus')+'Nuova partita</a></div><label class="room-filter"><input type="checkbox" id="attention-only" '+(attentionOnly?'checked':'')+'> Solo partite da seguire</label><div id="saved-rooms"></div></section>';
-  return nav+'<section class="catalog" aria-labelledby="catalog-title"><div class="section-head"><div><span class="eyebrow">Sala giochi · '+Object.keys(catalog).length+' tavoli</span><h1 id="catalog-title">Scegli il <em>gioco</em></h1><p>Invita chi vuoi sfidare, o gioca subito contro il computer.</p></div><span>Da 2 a 10 giocatori secondo il gioco</span></div>'+
+  const dashboard=requested==='partite',directory=!requested||requested==='uffici';
+  const nav='<nav class="dashboard-nav" aria-label="Menu Home"><a href="/?vista=uffici" '+(directory?'aria-current="page"':'')+'>Uffici</a><a href="/?vista=partite" '+(dashboard?'aria-current="page"':'')+'>Le mie partite</a><a href="/?vista=giochi" '+(!dashboard&&!directory?'aria-current="page"':'')+'>Giochi</a></nav>';
+  if(directory)return nav+officeHome();
+  if(dashboard) return nav+'<section class="catalog"><div class="section-head"><div><span class="eyebrow">Le tue partite</span><h1>Partite <em>in corso</em></h1><p>Riprendi una partita o controlla a chi tocca.</p>'+profileHint()+'</div><a class="primary" href="/?vista=giochi">'+icon('plus')+'Nuova partita</a></div><label class="room-filter"><input type="checkbox" id="attention-only" '+(attentionOnly?'checked':'')+'> Solo partite da seguire</label><div id="saved-rooms"></div></section>';
+  return nav+'<section class="catalog" aria-labelledby="catalog-title"><div class="section-head"><div><span class="eyebrow">Ufficio '+currentOffice+' · '+Object.keys(catalog).length+' giochi</span><h1 id="catalog-title">Scegli il <em>gioco</em></h1><p>Le partite sono visibili ai membri dell’ufficio.</p></div><span>Da 2 a 10 giocatori secondo il gioco</span></div>'+
     '<div class="catalog-tools"><label class="game-search">'+icon('search')+'<input type="search" id="game-search" aria-label="Cerca un gioco" aria-keyshortcuts="/" placeholder="Cerca un gioco…" value="'+escape(gameQuery)+'"><kbd aria-hidden="true">/</kbd></label><div class="game-filters" role="group" aria-label="Tipo di gioco">'+Object.entries(gameFilters).map(([key,label])=>'<button class="outline" type="button" data-filter="'+key+'" aria-pressed="'+(gameFilter===key)+'">'+label+'</button>').join('')+'</div></div>'+
     '<p class="empty-rooms" id="catalog-empty" role="status" hidden>Nessun gioco trovato.</p><div class="cards">'+Object.entries(catalog).map(([id,g],i)=>
-    '<article class="card" data-game="'+id+'" style="--i:'+i+'"><div class="art '+g.color+'" aria-hidden="true">'+art(id)+'</div><div class="card-body"><h2>'+g.name+'</h2><p>'+g.desc+'</p><div class="card-actions"><button class="primary" data-create="'+id+'" aria-label="Crea stanza · '+g.name+'">'+icon('plus')+'Crea stanza</button><button class="outline card-computer" data-create="'+id+'" data-rival="computer" aria-label="Gioca a '+g.name+' contro il computer">'+icon('cpu')+'Computer</button><button class="link" data-info="'+id+'" aria-label="Regole di '+g.name+'">'+icon('book')+'Regole</button></div></div></article>').join('')+'</div></section>';
+    '<article class="card" data-game="'+id+'" style="--i:'+i+'"><div class="art '+g.color+'" aria-hidden="true">'+art(id)+'</div><div class="card-body"><h2>'+g.name+'</h2><p>'+g.desc+'</p><div class="card-actions"><button class="primary" data-create="'+id+'" aria-label="Crea partita · '+g.name+'">'+icon('plus')+'Crea partita</button><button class="outline card-computer" data-create="'+id+'" data-rival="computer" aria-label="Gioca a '+g.name+' contro il computer">'+icon('cpu')+'Computer</button><button class="link" data-info="'+id+'" aria-label="Regole di '+g.name+'">'+icon('book')+'Regole</button></div></div></article>').join('')+'</div></section>';
 }
 const gameFilters={all:'Tutti',board:'Da tavolo',cards:'Carte',quick:'Veloci'};
 let gameQuery='',gameFilter='all',attentionOnly=false;
@@ -642,7 +652,7 @@ function paintRooms() {
     const date=Number.isFinite(s?.createdAt)?new Date(s.createdAt):null;
     const created=date&&Number.isFinite(date.getTime())?'<time datetime="'+date.toISOString()+'">'+escape(new Intl.DateTimeFormat('it-IT',{dateStyle:'short',timeStyle:'short'}).format(date))+'</time>':'<span>Data non disponibile</span>';
     const game=s&&catalog[s.game.id];
-    const title=s?.game.id==='scopa'&&s.maxPlayers===4?'Scopone scientifico':game?.name??'Stanza';
+    const title=s?.game.id==='scopa'&&s.maxPlayers===4?'Scopone scientifico':game?.name??'Partita';
     const capacity=s?.maxPlayers??2, free=s?Math.max(0,capacity-s.players.length):0;
     const active=s&&!s.closed&&s.game.result===null;
     const people=s?s.players.map((name,i)=>{
@@ -655,7 +665,7 @@ function paintRooms() {
     const action=remove?'<button class="link" data-dismiss="'+key+'">Rimuovi</button>':
       s&&s.closeRequest==null?'<button class="link room-manage" data-close-room="'+key+'" '+(closingRooms.has(key)?'disabled aria-busy="true"':'')+'>Chiudi partita</button>':'';
     const artwork=game?'<span class="room-thumbnail '+game.color+'" aria-hidden="true"><span>'+art(s.game.id)+'</span></span>':'';
-    const open=unavailable.has(key)?'':'<a class="primary" href="/?stanza='+key+'">'+(remove?'Vedi partita':'Apri stanza')+'</a>';
+    const open=unavailable.has(key)?'':'<a class="primary" href="/?stanza='+key+'">'+(remove?'Vedi partita':'Apri partita')+'</a>';
     return '<article class="room-summary" data-tone="'+status.tone+'" style="--i:'+index+'"><header>'+artwork+'<div><h2>'+escape(s?.roomName||title)+'</h2><small>'+escape((s?.roomName?title+' · ':'')+'#'+key.slice(-8))+'</small></div>'+
       '<span class="room-status '+status.tone+'">'+status.label+'</span></header>'+seats+
       '<footer><div class="room-record">'+(date?'Creata il '+created:'')+(unread?' <span class="unread-pill">'+icon('chat')+unread+' non letti</span>':'')+'</div><div class="room-actions">'+action+open+'</div></footer></article>';
@@ -722,7 +732,8 @@ async function monitorRooms() {
     const receive=next=>{
       if(stopped)return;
       const previous=seenRooms.get(entry.code);
-      if(previous&&previous.version>=next.version&&(previous.chatVersion??0)>=(next.chatVersion??0))return;
+      if(previous&&previous.version>=next.version&&(previous.requestRevision??0)>=(next.requestRevision??0)&&(previous.chatVersion??0)>=(next.chatVersion??0))return;
+      officeUI.notify(entry.code,next);
       seenRooms.set(entry.code,next);
       unavailable.delete(entry.code);
       if(!notifyClosure(previous,next)&&previous&&roomStatus(previous).tone!=='your'&&roomStatus(next).tone==='your')
@@ -1298,7 +1309,7 @@ function playHand(value) {
       if(options.length===1)send({card:selectedCard,take:options[0]});
       else {
         render();
-        if(matchMedia('(max-width:760px), (max-width:960px) and (max-height:540px)').matches)openTakeChoices();
+        openTakeChoices();
       }
     } else if(value.startsWith('W:')) {
       selectedCard=value;
@@ -1838,9 +1849,9 @@ function room() {
   const humans=(s.bots??[]).filter(bot=>!bot).length, alone=humans===1;
   const again=g.result===null||s.closed||s.spectator||!Array.isArray(s.rematch)?'':asked.includes(s.side)?
     '<div class="closure-notice rematch" role="status">Rivincita richiesta. In attesa '+(capacity>2?'degli altri giocatori ('+asked.length+' di '+humans+').':'dell’avversario.')+'</div>':
-    '<div class="closure-notice rematch"><span role="status">'+(others.length?escape(others.join(', '))+(others.length>1?' vogliono':' vuole')+' la rivincita.':alone?'Partita conclusa. Vuoi la rivincita contro il computer?':'Partita conclusa. Ne giocate un’altra in questa stanza?')+'</span><div><button class="primary" data-action="rematch" '+disabled+'>'+icon('redo')+'Rivincita</button></div></div>';
+    '<div class="closure-notice rematch"><span role="status">'+(others.length?escape(others.join(', '))+(others.length>1?' vogliono':' vuole')+' la rivincita.':alone?'Partita conclusa. Vuoi la rivincita contro il computer?':'Partita conclusa. Volete giocare ancora?')+'</span><div><button class="primary" data-action="rematch" '+disabled+'>'+icon('redo')+'Rivincita</button></div></div>';
   const canInvite=free>0&&!s.spectator&&!s.closed&&g.result===null&&s.closeRequest==null;
-  const invite=canInvite?'<button class="primary room-invite" data-action="invite" aria-label="Invita giocatori: copia il link della stanza">'+icon('link')+'Invita giocatori</button>':'';
+  const invite=canInvite?'<button class="primary room-invite" data-action="invite" aria-label="Invita giocatori: copia il link della partita">'+icon('link')+'Invita giocatori</button>':'';
   const cards=gameType(g.id)==='cards';
   // In two-player board games the opponent sits across the board and you sit below it.
   const around=!cards&&!['naval','volti','intrecci'].includes(g.id)&&capacity===2;
@@ -1855,7 +1866,7 @@ function room() {
   const waiting=free>0&&!s.closed;
   const board=tab!=='play'||waiting?'':gameTable(g);
   return '<div id="room-commands" class="room-title phase-header"><div class="room-identity"><div class="room-heading"><span class="room-thumbnail '+meta.color+'" aria-hidden="true"><span>'+art(g.id)+'</span></span><div><h1>'+(g.id==='scopa'&&capacity===4?'Scopone scientifico':meta.name)+'</h1>'+
-    '<div class="room-byline">'+(s.roomName?'<strong>'+escape(s.roomName)+'</strong>':'')+'<span>'+s.players.length+' / '+capacity+' giocatori</span>'+
+    '<div class="room-byline">'+(s.office?'Ufficio '+s.office+' · ':'')+(s.roomName?'<strong>'+escape(s.roomName)+'</strong>':'')+'<span>'+s.players.length+' / '+capacity+' giocatori</span>'+
     (s.level!=null&&s.bots?.some(Boolean)?'<span>Computer · livello '+['facile','normale','difficile'][s.level]+'</span>':'')+(s.spectator?'<span class="watching-pill">'+icon('eye')+'Stai guardando</span>':'')+
     (canInvite?'<span>'+free+(free===1?' posto libero':' posti liberi')+'</span>':'')+'</div></div></div>'+(tab==='rules'?invite:'')+'</div>'+
     '<div class="room-tools"><div class="tabs" role="tablist" aria-label="Partita e regole"><button id="tab-play" role="tab" aria-controls="tabpanel" aria-selected="'+(tab==='play')+'" tabindex="'+(tab==='play'?0:-1)+'" data-tab="play">'+icon('board')+'Partita</button><button id="tab-rules" role="tab" aria-controls="tabpanel" aria-selected="'+(tab==='rules')+'" tabindex="'+(tab==='rules'?0:-1)+'" data-tab="rules">'+icon('book')+'Regole</button></div>'+
@@ -1898,6 +1909,7 @@ function updateTitle() {
   document.title=(tone==='green'?'● ':'')+wording+' · '+name+' — Tavolo';
 }
 function render() {
+  cardsUI.hide();
   closeTableMenu();
   cancelCardGesture();
   clearBoardDrag();
@@ -1925,9 +1937,9 @@ function render() {
   const inDock=Boolean(focused?.closest('.side-dock'));
   const focusData=focused?.closest('#app')&&Object.entries(focused.dataset).find(([key])=>['tab','cell','pick','club','computer','action','naval','discard','poker','hand','memory','seatInfo','edge','nim','go','bg'].includes(key));
   const entry=restoring?'<section class="entry"><h1>Caricamento partita…</h1></section>':
-    expired?'<section class="entry"><h1>Stanza non disponibile</h1><p>La partita potrebbe essere scaduta o il server locale potrebbe essere stato riavviato.</p><a class="primary" href="/">Torna alla Home</a></section>':
+    expired?'<section class="entry"><h1>Partita non disponibile</h1><p>La partita potrebbe essere scaduta o il server locale potrebbe essere stato riavviato.</p><a class="primary" href="/">Torna alla Home</a></section>':
     restoreError?'<section class="entry"><h1>Connessione interrotta</h1><p>'+restoreError+'</p><button class="primary" data-action="restore">Riprova</button></section>':
-    '<section class="entry"><h1>Entra nella partita.</h1><p>Servono solo il tuo nickname e il link di invito.</p><div class="entry-actions"><button class="primary" data-action="enter">Scegli il nickname</button><button class="outline" data-action="watch">'+icon('eye')+'Guarda soltanto</button></div></section>';
+    '<section class="entry"><h1>Entra nella partita.</h1><p>Scegli un nome per partecipare o guarda il tavolo.</p><div class="entry-actions"><button class="primary" data-action="enter">Scegli il nickname</button><button class="outline" data-action="watch">'+icon('eye')+'Guarda soltanto</button></div></section>';
   if(state&&paintedRoom!==code){paintedRoom=code;arrivedAt=performance.now();}
   const arriving=Boolean(state)&&fx.lively()&&performance.now()-arrivedAt<1100;
   app.classList.toggle('arrive',arriving);
@@ -1935,6 +1947,9 @@ function render() {
   const match=state?.game.id==='memory'&&tab==='play'?code+'/'+state.games:null;
   const previousMemory=match&&memoryMatch===match?app.querySelector('.memory-table'):null;
   app.innerHTML=state?room():code?entry:lobby();
+  if(state)cardsUI.measure();
+  if(!state&&!code)officeUI.refresh();
+  if(state?.office)sessionStorage.setItem('office',state.office);
   paintedView=view;
   const fresh=previousMemory&&app.querySelector('.memory-table');
   if(fresh){
@@ -2039,7 +2054,7 @@ async function send(action) {
   }
   if(state?.version===before?.version)render();
   if(answer&&action?.checkpoint){
-    toast(action.checkpoint==='load'?'Posizione ripristinata.':answer.canRestore?'Posizione salvata.':'Stanza salvata. Riprenderai dalla situazione aggiornata.');
+    toast(action.checkpoint==='load'?'Posizione ripristinata.':answer.canRestore?'Posizione salvata.':'Partita salvata. Riprenderai dalla situazione aggiornata.');
   }
 }
 function playCell(i) {
@@ -2256,6 +2271,7 @@ window.addEventListener('pointermove',event=>{
     d.ghost.classList.add('flying-card');
     d.ghost.style.width=box.width+'px';
     d.ghost.style.height=box.height+'px';
+    d.ghost.style.setProperty('--face-width',box.width+'px');
     document.body.append(d.ghost);
     d.source.classList.add('card-in-flight');
     d.zone.classList.add('card-drop-ready');
@@ -2266,9 +2282,9 @@ window.addEventListener('pointermove',event=>{
     d.frame=0;
     const over=overCardTable(d.zone,d.x,d.y);
     d.zone.classList.toggle('card-drop-hover',over);
-    const box=over?d.zone.getBoundingClientRect():null;
-    const cx=box?box.left+box.width/2:d.x;
-    const cy=box?box.top+box.height/2:d.y;
+    const hw=d.ghost.offsetWidth/2,hh=d.ghost.offsetHeight/2;
+    const cx=Math.max(hw+4,Math.min(innerWidth-hw-4,d.x));
+    const cy=Math.max(hh+4,Math.min(innerHeight-hh-4,d.y));
     d.ghost.style.transform='translate('+cx+'px,'+cy+'px) translate(-50%,-50%)';
   });
 });
@@ -2568,7 +2584,7 @@ app.addEventListener('click',async e=>{
     case 'cancel': prefix=[];render();break;
     case 'draw': send({draw:true});break;
     case 'retry': send();break;
-    case 'close-game': showModal('<h2>Chiudere la partita?</h2><p>'+(state.requiresConsent?'L’altra persona ha già giocato. La partita si chiuderà se accetta.':'La stanza verrà chiusa subito.')+'</p><button class="primary" data-confirm>'+(state.requiresConsent?'Invia richiesta':'Chiudi partita')+'</button>');break;
+    case 'close-game': showModal('<h2>Chiudere la partita?</h2><p>'+(state.requiresConsent?'L’altra persona ha già giocato. La partita si chiuderà se accetta.':'La partita verrà chiusa subito.')+'</p><button class="primary" data-confirm>'+(state.requiresConsent?'Invia richiesta':'Chiudi partita')+'</button>');break;
     case 'accept-close': send({close:'accept'});break;
     case 'rematch': send({rematch:true});break;
     case 'decline-close': send({close:'decline'});break;
@@ -2598,7 +2614,12 @@ app.addEventListener('keydown',e=>{
 });
 const closeTableMenu=installTableMenu({app,toast,save:()=>confirmCheckpoint('save'),
   canSave:()=>state&&!state.spectator&&!state.closed&&state.game.result===null&&connected&&!pending&&!busy});
-joinButton.onclick=enterDialog;
+const cardsUI=cardView(app);
+const officeUI=officeControls({showModal,modal,toast,remember:(id,seat)=>{
+  localStorage.setItem('tavolo:'+id,seat);
+  profileAdd(id,seat);
+}});
+joinButton.onclick=()=>location.assign('/?vista=uffici');
 const fileMenu=document.createElement('details');
 fileMenu.className='file-menu';
 fileMenu.innerHTML='<summary class="outline" aria-label="Menu di gioco">'+icon('menu')+'<span>Menu</span></summary><div class="file-panel"></div>';
@@ -2611,8 +2632,8 @@ function confirmCheckpoint(mode){
   if(load&&!state.canRestore){toast('Posizione non disponibile.');return;}
   const title=load?'Ripristina posizione':solo?'Salva posizione':'Salva partita';
   const info=load?'Tornerai alla posizione del '+checkpointTime(savedAt)+'. Le mosse successive saranno perse.':
-    solo?'Potrai tornare a questa posizione finché la stanza è attiva. '+(state.canRestore?'Sostituirai il salvataggio del '+checkpointTime(savedAt)+'.':''):
-    'La stanza verrà aggiunta ai tuoi salvataggi. Al rientro vedrai le ultime mosse di tutti i giocatori.';
+    solo?'Potrai tornare a questa posizione finché la partita è attiva. '+(state.canRestore?'Sostituirai il salvataggio del '+checkpointTime(savedAt)+'.':''):
+    'La partita verrà aggiunta ai tuoi salvataggi. Al rientro vedrai le ultime mosse di tutti i giocatori.';
   showModal('<section class="file-dialog"><h2>'+title+'</h2><p>'+info+'</p><div><button class="outline" data-file="back">Annulla</button> <button class="primary" id="commit-save">'+icon(load?'restore':'save')+(load?'Ripristina':'Salva')+'</button></div></section>');
   modal.querySelector('#commit-save').onclick=()=>{
     modal.close();
@@ -2627,11 +2648,12 @@ document.addEventListener('click',e=>{
   if(roomMenuToggle.getAttribute('aria-expanded')==='true')setRoomMenu(false,true);
   if(modal.open)modal.close();
   if(action==='join')enterDialog();
+  if(action==='logout'){const form=document.createElement('form');form.method='post';form.action='/logout';document.body.append(form);form.submit();}
   if(action==='save'||action==='restore')confirmCheckpoint(action);
   if(action==='rooms'||action==='load'){
     const load=action==='load';
-    showModal('<section class="file-dialog"><h2>'+(load?'Carica partita':'Stanze aperte')+'</h2><p>'+
-      (load?'I salvataggi manuali sono in cima. Le stanze scadono dopo sette giorni di inattività.':'Le tue stanze attive, con i tavoli che aspettano giocatori in cima.')+
+    showModal('<section class="file-dialog"><h2>'+(load?'Carica partita':'Partite aperte')+'</h2><p>'+
+      (load?'I salvataggi manuali sono in cima. Le partite scadono dopo sette giorni di inattività.':'Le tue partite attive, con i tavoli che aspettano giocatori in cima.')+
       '</p><ul data-room-list="'+action+'"></ul><a href="/?vista=partite">'+icon('history')+' Tutte le mie partite</a></section>');
     paintRoomList();
     monitorRooms();
@@ -2920,16 +2942,16 @@ function profileMarkup() {
   const rooms=savedSeats().length;
   const card=key?
     '<section class="profile-card">'+profileAvatar(key,name)+'<form class="profile-name-form"><label for="profile-name">Nome del profilo</label><div class="form-row"><input id="profile-name" maxlength="40" autocomplete="off" value="'+escape(name)+'" placeholder="Per esempio: Davide · ufficio"><button class="outline">Salva</button></div>'+
-    '<small>'+(rooms===1?'1 stanza collegata':rooms+' stanze collegate')+' · il profilo resta attivo 90 giorni dall’ultimo uso</small></form></section>'+
+    '<small>'+(rooms===1?'1 partita collegata':rooms+' partite collegate')+' · il profilo resta attivo 90 giorni dall’ultimo uso</small></form></section>'+
     '<div class="profile-link-box"><span class="profile-label">Link personale</span><code id="profile-link">'+escape(personal.maskedLink(location.origin,key))+'</code>'+
     '<div class="profile-link-actions"><button type="button" class="primary" data-profile="copy">'+icon('copy')+'Copia link</button>'+(navigator.share?'<button type="button" class="outline" data-profile="share">'+icon('send')+'Invia</button>':'')+'</div>'+
     '<p class="profile-warning">Aprilo su un altro dispositivo, browser o app per ritrovare le tue partite. Tienilo per te: chi lo apre entra nel profilo e gioca al tuo posto.</p></div>':
-    '<section class="profile-empty"><p>Su questo dispositivo non c’è ancora un profilo. Si crea da solo con la prima stanza, oppure crealo adesso per avere subito il link personale.</p><button type="button" class="primary" data-profile="create">Crea il mio profilo</button></section>';
+    '<section class="profile-empty"><p>Su questo dispositivo non c’è ancora un profilo. Si crea da solo con la prima partita, oppure crealo adesso per avere subito il link personale.</p><button type="button" class="primary" data-profile="create">Crea il mio profilo</button></section>';
   const others=list.length?'<h3>Profili su questo dispositivo</h3><ul class="profile-list">'+list.map(entry=>'<li'+(entry.key===key?' aria-current="true"':'')+'>'+profileAvatar(entry.key,entry.name)+
     '<span><strong>'+escape(entry.name||'Senza nome')+'</strong><small>'+(entry.key===key?'In uso adesso':'Chiave …'+entry.key.slice(-4))+'</small></span>'+
     (entry.key===key?'':'<button type="button" class="outline" data-profile="use" data-key="'+entry.key+'">Usa</button>')+
     '<button type="button" class="link" data-profile="forget" data-key="'+entry.key+'">Dimentica</button></li>').join('')+'</ul>':'';
-  return '<div class="profile-dialog"><h2>Il tuo <em>profilo</em></h2><p class="profile-lead">Il profilo raccoglie le tue stanze e il tuo nickname, senza password. Con il link personale lo riapri ovunque e ritrovi le partite in corso.</p>'+
+  return '<div class="profile-dialog"><h2>Il tuo <em>profilo</em></h2><p class="profile-lead">Il profilo raccoglie le tue partite e il tuo nickname, senza password. Con il link personale lo riapri ovunque e ritrovi le partite in corso.</p>'+
     card+others+
     '<details class="profile-more"><summary>Apri un profilo con il link personale</summary><form class="profile-open"><div class="form-row"><input id="profile-paste" autocomplete="off" placeholder="Incolla qui il link personale"><button class="primary">Apri</button></div></form></details>'+
     '<details class="profile-more"><summary>Crea un altro profilo</summary><form class="profile-new"><div class="form-row"><input id="profile-new-name" maxlength="40" autocomplete="off" placeholder="Nome del nuovo profilo"><button class="outline">Crea e usa</button></div><small>Le partite del profilo attuale restano raggiungibili dal suo link.</small></form></details>'+
@@ -2976,7 +2998,7 @@ function profileDialog() {
     } catch(failure) {fail(failure.message);}
   });
   // Refresh the count of linked rooms once the profile is in sync.
-  if(activeProfile())syncProfile().then(changed=>{if(changed&&modal.open&&modal.querySelector('.profile-dialog'))modal.querySelector('.profile-card small').textContent=(savedSeats().length===1?'1 stanza collegata':savedSeats().length+' stanze collegate')+' · il profilo resta attivo 90 giorni dall’ultimo uso';});
+  if(activeProfile())syncProfile().then(changed=>{if(changed&&modal.open&&modal.querySelector('.profile-dialog'))modal.querySelector('.profile-card small').textContent=(savedSeats().length===1?'1 partita collegata':savedSeats().length+' partite collegate')+' · il profilo resta attivo 90 giorni dall’ultimo uso';});
 }
 modal.addEventListener('click',async e=>{
   const button=e.target.closest('[data-profile]');
@@ -3026,7 +3048,7 @@ async function startProfile() {
     try {
       const view=await profileApi(linkKey);
       await switchProfile(linkKey);
-      const message='Profilo «'+(view.name||'senza nome')+'» attivo: qui trovi le sue stanze e partite.';
+      const message='Profilo «'+(view.name||'senza nome')+'» attivo: qui trovi le sue partite.';
       if(code)toast(message);else noticeAfterReload(message);
       return;
     } catch(failure) {

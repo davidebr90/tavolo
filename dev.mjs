@@ -1,3 +1,4 @@
+import {offices,summary,record,directory as newIndex} from './src/offices.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { readdirSync, statSync } from 'node:fs';
@@ -13,6 +14,9 @@ import { handleProfile } from './src/profiles.mjs';
 const instance=createHash('sha256').update(import.meta.url).digest('hex').slice(0,16);
 const directory=process.env.TAVOLO_ROOM_DIR??join(tmpdir(),'Tavolo',instance);
 const rooms=localRooms(directory), profiles=localProfiles(join(directory,'profili')), feeds=new Map();
+const officeStorage=localRooms(join(directory,'offices')),officeId='0'.repeat(24);
+const readIndex=()=>officeStorage.read(officeId)??newIndex();
+const saveIndex=index=>officeStorage.save(officeId,index);
 const covers=new Set();
 function scheduleCover(code,room) {
   if(!room||room.closed||room.game.coverAt==null||covers.has(code))return;
@@ -27,6 +31,12 @@ function scheduleCover(code,room) {
   },Math.max(0,room.game.coverAt-Date.now())).unref();
 }
 function saveRoom(code,room) {
+  if(room.office){
+    room.indexRevision=(room.indexRevision??0)+1;
+    const index=readIndex();
+    record(index,summary(code,room));
+    saveIndex(index);
+  }
   rooms.save(code,room);
   scheduleCover(code,room);
   for(const listener of feeds.get(code)??[])listener.emit(snapshotFor(room,listener.token));
@@ -43,6 +53,11 @@ const mime={html:'text/html',css:'text/css',mjs:'text/javascript',webp:'image/we
 const server=createServer(async (req,res)=>{
   try {
     const url=new URL(req.url,'http://localhost');
+    if(url.pathname==='/api/offices'){
+      const response=await offices(new Request(url,{method:req.method,headers:new Headers(req.headers),...(req.method==='POST'?{body:Readable.toWeb(req),duplex:'half'}:{})}),readIndex,saveIndex);
+      res.writeHead(response.status,Object.fromEntries(response.headers)).end(await response.text());
+      return;
+    }
     const match=route.exec(url.pathname);
     if(match) {
       const [,code,action]=match;
@@ -69,7 +84,7 @@ const server=createServer(async (req,res)=>{
       const headers=new Headers(req.headers);
       const init={method:req.method,headers};
       if(req.method==='POST') Object.assign(init,{body:Readable.toWeb(req),duplex:'half'});
-      const response=await handle(new Request(url,init),action,()=>readRoom(code),room=>saveRoom(code,room));
+      const response=await handle(new Request(url,init),action,()=>readRoom(code),room=>saveRoom(code,room),action==='seat'&&headers.get('X-Office-Key')&&readIndex().offices[readRoom(code)?.office]?.admin===headers.get('X-Office-Key')?readRoom(code).office:null);
       res.writeHead(response.status,Object.fromEntries(response.headers));
       res.end(await response.text());
       return;

@@ -9,9 +9,11 @@ export function commands(s){
     (s&&!s.spectator?item('save','save','Salva partita',s.closed||s.game.result!==null):'')+
     item('load','folder','Carica partita')+
     (s?.canRestore?item('restore','restore','Ripristina posizione'):'')+
-    item('join','enter','Entra in una stanza')+
-    item('rooms','rooms','Stanze aperte')+
-    '<a href="/?vista=partite">'+icon('history')+'Le mie partite</a></nav>';
+    '<a href="/?vista=uffici">'+icon('rooms')+'Uffici</a>'+
+    (s?.office?'<a href="/?vista=uffici&ufficio='+s.office+'">'+icon('enter')+'Ufficio '+s.office+'</a>':'')+
+    item('join','link','Apri un invito')+
+    item('rooms','board','Partite aperte')+
+    '<a href="/?vista=partite">'+icon('history')+'Le mie partite</a>'+item('logout','close','Esci dal portale')+'</nav>';
 }
 
 const when=time=>new Intl.DateTimeFormat('it-IT',{dateStyle:'short',timeStyle:'short'}).format(time);
@@ -31,6 +33,6 @@ export function roomList(mode,seen,unavailable,current,escape){
     const label=restore?'Carica':code===current?'Torna al tavolo':'Apri';
     const attrs=code===current?'button type="button" data-file="'+(restore?'restore':'back')+'"':'a href="/?stanza='+code+(restore?'&amp;carica=1':'')+'"';
     return '<li><div><strong>'+escape(title)+'</strong><small>'+escape(text)+'</small><small>'+escape(s.players.join(' · '))+'</small></div><'+attrs+' class="outline">'+label+'</'+(code===current?'button':'a')+'></li>';
-  }).join('')+(pending?'<li>Verifica delle stanze…</li>':rows.length?'':'<li>'+(saving?'Non ci sono partite da caricare.':'Non hai stanze aperte.')+'</li>');
+  }).join('')+(pending?'<li>Verifica delle partite…</li>':rows.length?'':'<li>'+(saving?'Non ci sono partite da caricare.':'Non hai partite aperte.')+'</li>');
 }
 export const checkpointTime=when;

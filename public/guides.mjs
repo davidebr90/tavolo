@@ -67,7 +67,7 @@ export const guides={
   ],
   scopa:[
     ['Mazzo, mano e partita','Una smazzata è un mazzo intero di 40 carte. A due giocatori comprende sei mani da tre carte a testa, nello Scopone una sola distribuzione da dieci. Quando il mazzo da pescare è vuoto si giocano ancora le carte in mano. Dopo l’ultima giocata si assegnano i punti. Se la partita prosegue, si mescola un nuovo mazzo e il punteggio totale resta.'],
-    ['Scopone scientifico · 4 giocatori','I posti 1 e 3 giocano contro 2 e 4. Dieci carte a testa, nessuna sul tavolo. Le prese e i punti sono della coppia. Si gioca a 21 punti, oppure a 11 se chi crea la stanza sceglie la partita breve.'],
+    ['Scopone scientifico · 4 giocatori','I posti 1 e 3 giocano contro 2 e 4. Dieci carte a testa, nessuna sul tavolo. Le prese e i punti sono della coppia. Si gioca a 21 punti, oppure a 11 se chi crea la partita sceglie la partita breve.'],
     ['Scopa classica · 2 giocatori','Tavolo distribuisce tre carte a testa e dispone quattro carte scoperte. Quando entrambi finiscono le carte in mano, distribuisce altre tre a testa finché c’è mazzo. Asso vale 1, le carte numeriche il proprio numero, fante 8, cavallo 9 e re 10.'],
     ['Prese e priorità','Se giochi un 7 e sul tavolo c’è un 7, devi prendere un solo 7, anche con un 3 e un 4 disponibili. Se manca il 7 puoi prendere il 3 e il 4, o un’altra combinazione che faccia 7. Quando ci sono più prese valide, Tavolo ti fa scegliere e ti mostra in anteprima le carte di ogni presa.'],
     ['Scopa e ultime carte','Svuotare il tavolo con una presa vale un punto, salvo nell’ultima giocata della smazzata. Le carte rimaste sul tavolo vanno a chi ha fatto l’ultima presa.'],

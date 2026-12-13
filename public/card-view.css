@@ -1,0 +1,39 @@
+/* Hands reserve the deal, including the last turn before a new deal. */
+#app .match .hand{min-height:var(--reserved,0px);align-content:center;scrollbar-width:none;scroll-padding-inline:6px}
+#app .match .hand::-webkit-scrollbar{display:none}
+#app .match .hand:not(.meld-hand){padding:8px 6px;gap:6px;overflow-x:auto;overflow-y:hidden;justify-content:safe center;flex-wrap:nowrap}
+#app .match .hand:not(.meld-hand)>*{flex:none;transform:none;rotate:none;translate:none;margin:0;scroll-margin-inline:5px}
+#app .match .meld-hand{overflow:auto;align-content:safe center;max-height:var(--reserved,none);scroll-padding:8px}
+#app .match .hand .club-card[aria-pressed=true]{transform:none;outline-offset:-2px}
+#app .match .card-center .playing-card.move-preview{translate:none;outline-offset:-3px;box-shadow:none}
+#app .match .hand .playing-card::after{display:none}
+#app .match .hand .playing-card,#app .match .hand .french-card{box-shadow:0 2px 4px #0005}
+#app .table-uno .hand .playing-card:enabled{box-shadow:0 0 0 2px var(--brass-hi)}
+#app .table-scopa:not(.club) .card-center .playing-card{rotate:none}
+#app .table-scopa:not(.table-briscola) .card-moves{display:none}
+#app .table-uno .card-moves{display:flex;min-height:44px}
+#app .poker-controls{min-height:44px}
+#app .poker-controls .poker-raise{display:none}
+#app .poker-controls [data-action=choose-bet]{display:inline-flex}
+#app .table-uno .card-moves button,#app .poker-controls button{min-height:44px}
+#app .club-actions{min-height:52px}
+#app .card-table .table-seats{scrollbar-width:none}
+#app .table-scopa:not(.table-briscola) .card-center .card-line{scrollbar-width:none;scroll-snap-type:x proximity}
+#app .card-center .card-line>*{scroll-snap-align:start}
+#app .card-table .table-felt::after{pointer-events:none}
+#card-glass{position:fixed;z-index:44;pointer-events:none;filter:drop-shadow(0 8px 12px #0007)}
+#card-glass>*{display:block;width:100%;height:100%;padding:0;rotate:none;translate:none;opacity:1;outline:2px solid #fff4d8;outline-offset:-1px;box-shadow:0 0 0 2px #caa658}
+#card-glass .joker{text-align:center;color:#ac2230}
+#card-glass .joker :is(b,small){font:800 22cqi/1 var(--text)}
+#card-glass>*::after{display:none}
+@media(prefers-reduced-motion:no-preference){
+  #card-glass:not([hidden]){animation:inspect-card .14s ease-out}
+  @keyframes inspect-card{from{opacity:0;transform:scale(.94) translateY(4px)}}
+}
+@media(max-height:500px) and (min-width:600px){
+  #app .club .meld-hand{min-height:0;max-height:min(var(--reserved),57svh)}
+}
+@media(max-width:760px) and (min-height:541px){
+  #app .table-scopa:not(.table-briscola) .felt-side{min-height:66px}
+  #app .table-uno .card-moves:not(:empty){display:grid;grid-template-columns:1fr minmax(5.7rem,34%)}
+}

@@ -1,3 +1,5 @@
+import {directory,offices,record,summary} from './offices.mjs';
+import {authorize,gate,privateResponse} from './access.mjs';
 import { DurableObject } from 'cloudflare:workers';
 import { route, answer, handle, validToken, settings } from './service.mjs';
 import { snapshot, spectator, sessionLifetime, advanceRoomClock } from './room.mjs';
@@ -5,8 +7,15 @@ import { handleProfile, profileId, profileLifetime, validProfileKey } from './pr
 
 export default {
   async fetch(request,env) {
+    const denied=await authorize(request,env);
+    if(denied)return denied;
+    return privateResponse(await dispatch(request,env));
+  }
+};
+async function dispatch(request,env) {
     const url=new URL(request.url);
     if(!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if(url.pathname==='/api/offices')return env.ROOMS.getByName('office-list').fetch(request);
     if(url.pathname==='/api/config') return answer(settings('ws',env.CF_VERSION_METADATA?.timestamp));
     if(url.pathname==='/api/profile') {
       const origin=request.headers.get('Origin');
@@ -20,8 +29,7 @@ export default {
     const origin=request.headers.get('Origin');
     if(origin && origin!==url.origin) return answer({error:'Origine non autorizzata.'},403);
     return env.ROOMS.getByName(match[1]).fetch(request);
-  }
-};
+}
 export class GameRoom extends DurableObject {
   constructor(ctx,env) {
     super(ctx,env);
@@ -43,13 +51,33 @@ export class GameRoom extends DurableObject {
     const expires=room.updatedAt+sessionLifetime;
     return room.closed||room.game.coverAt==null?expires:Math.min(expires,room.game.coverAt);
   }
-  save(room) {
+  save(room,code) {
+    if(room.office&&code)room.indexRevision=(room.indexRevision??0)+1;
     this.sql.exec('INSERT OR REPLACE INTO state (id,json) VALUES (1,?)',JSON.stringify(room));
     this.ctx.waitUntil(this.ctx.storage.setAlarm(this.nextAlarm(room)));
     this.publish(room);
+    if(room.office&&code)this.ctx.waitUntil(this.env.ROOMS.getByName('office-list').fetch('https://internal/register',{method:'POST',body:JSON.stringify(summary(code,room))}));
+
   }
   async fetch(request) {
-    const operation=route.exec(new URL(request.url).pathname)?.[2];
+    if(request.url==='https://internal/gate')return gate(request,this.sql);
+    const url=new URL(request.url);
+    const store=index=>this.sql.exec('INSERT OR REPLACE INTO state (id,json) VALUES (1,?)',JSON.stringify(index));
+    if(request.url==='https://internal/register'){
+      const table=await request.json(),index=this.read()??directory();
+      record(index,table);
+      store(index);
+      return answer({ok:true});
+    }
+    if(url.pathname==='/api/offices')return offices(request,()=>this.read(),store);
+    const [,code,operation]=route.exec(url.pathname);
+    let adminOffice=null;
+    const officeKey=request.headers.get('X-Office-Key');
+    if(operation==='seat'&&validToken(officeKey)){
+      const office=this.read()?.office;
+      const response=await this.env.ROOMS.getByName('office-list').fetch('https://internal/api/offices?id='+office,{headers:{Authorization:'Bearer '+officeKey}});
+      if((await response.json()).items.some(o=>o.id===office&&o.admin))adminOffice=office;
+    }
     if(operation==='live') {
       if(request.headers.get('Upgrade')?.toLowerCase()!=='websocket') return answer({error:'WebSocket richiesto.'},426);
       if(!this.read()) return answer({error:'Stanza non trovata.'},404);
@@ -57,7 +85,7 @@ export class GameRoom extends DurableObject {
       this.ctx.acceptWebSocket(server);
       return new Response(null,{status:101,webSocket:client});
     }
-    return handle(request,operation,()=>this.read(),room=>this.save(room));
+    return handle(request,operation,()=>this.read(),room=>this.save(room,code),adminOffice);
   }
   async alarm() {
     const room=this.read();

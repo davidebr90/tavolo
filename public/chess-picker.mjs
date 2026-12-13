@@ -12,7 +12,7 @@ export function chessStyleButton(room,connected) {
 
 export function chessPicker(room) {
   const selected=room.chessStyle.id;
-  return '<section class="chess-picker"><h2 id="chess-picker-title">Stile degli scacchi</h2><p>La scelta si applica a tutta la stanza.</p>'+
+  return '<section class="chess-picker"><h2 id="chess-picker-title">Stile degli scacchi</h2><p>La scelta si applica a tutta la partita.</p>'+
     '<div class="chess-style-options">'+chessStyles.map(({id,name})=>
       '<button type="button" class="chess-style-option" data-choose-style="'+id+'" aria-pressed="'+(id===selected)+'">'+
       '<span class="chess-sample" data-chess-style="'+id+'" aria-hidden="true"><span class="sample-light">'+chessPiece('n',id)+'</span><span class="sample-dark">'+chessPiece('K',id)+'</span></span>'+

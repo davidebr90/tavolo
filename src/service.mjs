@@ -1,8 +1,9 @@
+import {officeNumber,changeSeat} from './offices.mjs';
 import { create, join, submit, snapshot, chat, changeChessStyle, renameSeat, playBot, spectator, sessionLifetime, advanceRoomClock, roomViewTag } from './room.mjs';
 import { parseChat } from '../public/chat-format.mjs';
 import { version } from '../public/version.mjs';
 
-export const route = /^\/api\/rooms\/([a-f0-9]{24})(?:\/(join|moves|live|events|chat|chess-style|nickname|bot))?$/;
+export const route = /^\/api\/rooms\/([a-f0-9]{24})(?:\/(seat|join|moves|live|events|chat|chess-style|nickname|bot))?$/;
 export const validToken = token => typeof token==='string' && /^[a-f0-9]{64}$/.test(token);
 export const answer = (body,status=200) => Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 // Client settings plus the release shown in the header. `updated` is when the core last changed.
@@ -18,7 +19,7 @@ function profile(data) {
   if(typeof value!=='string'||value.length>240)throw Error('Nickname troppo lungo.');
   return {name:nickname(parseChat(value).text),markup:value.trim()};
 }
-export async function handle(request, operation, read, commit) {
+export async function handle(request, operation, read, commit,adminOffice=null) {
   let data;
   if(request.method==='POST') {
     const body=await request.text();
@@ -38,11 +39,24 @@ export async function handle(request, operation, read, commit) {
   }
   let room=previous, changed=false;
   try {
+    if(operation==='seat'&&request.method==='POST'&&room){
+      const status=changeSeat(room,token,data,adminOffice);
+      if(data.action!=='status'){
+        room.requestRevision=(room.requestRevision??0)+1;
+        room.updatedAt=Date.now();
+        commit(room);
+      }
+      return answer({status});
+    }
     if(request.method==='POST' && !operation && !room) {
       const {name,markup}=profile(data);
       const roomName=typeof data?.roomName==='string'?data.roomName.trim():'';
       if(roomName.length>48)throw Error('Il nome della stanza può avere al massimo 48 caratteri.');
       room=create(data?.game,name,token,data?.options,markup,roomName||undefined);
+      if(officeNumber(data.office)){
+        room.office=data.office;
+        room.creator=token;
+      }
       changed=true;
     } else if(!room) return answer({error:'Stanza non trovata.'},404);
     else if(request.method==='POST' && (operation==='join'||operation==='nickname')) {

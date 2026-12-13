@@ -1,3 +1,4 @@
+import {permissions} from './offices.mjs';
 import { start, play, view } from './games.mjs';
 import { coverMemory } from './memory.mjs';
 import { botAction, anyAction, botName } from './bots.mjs';
@@ -100,7 +101,7 @@ function seat(room,token) {
 // player see different hands and legal moves at the same position.
 export function roomViewTag(room,token) {
   const viewer=token===spectator?'watch':seat(room,token);
-  return [room.createdAt??0,viewer,room.version,room.chatVersion??0,room.chessStyle?.revision??0].join('.');
+  return [room.createdAt??0,viewer,room.version,room.chatVersion??0,room.chessStyle?.revision??0,room.requestRevision??0].join('.');
 }
 const initialChessStyle=Object.freeze({id:defaultChessStyle,revision:0,author:null});
 export function changeChessStyle(room,token,data) {
@@ -259,7 +260,7 @@ export function snapshot(room,token) {
     if('playable' in game)game.playable=[];
     if('discards' in game){game.discards=[];game.pile=[];game.pileCount=0;}
   }
-  return {side,maxPlayers,...(!watching&&room.players[side].savedAt?{
+  return {side,maxPlayers,...(room.office?{office:room.office,requestRevision:room.requestRevision??0,...(!watching?{requests:permissions(room,token)}:{})}:{}),...(!watching&&room.players[side].savedAt?{
     savedAt:room.players[side].savedAt,canRestore:!!room.checkpoint&&!room.closed}:{}),...(room.places?{places:room.places}:{}),players:room.players.map(p=>p.name),playerMarkup:room.players.map(p=>p.markup??null),version:room.version,game,chat:room.chat??[],chatVersion:room.chatVersion??0,
     ...(game.id==='chess'?{chessStyle:room.chessStyle??initialChessStyle}:{}),
     roomName:room.roomName??null,createdAt:room.createdAt??null,rematch:room.rematch??[],games:room.games??1,
