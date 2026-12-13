@@ -1,9 +1,9 @@
 const encoder=new TextEncoder();
 const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
 const digest=async text=>hex(await crypto.subtle.digest('SHA-256',encoder.encode(text)));
-const setupHash='f43e501658c6529d9d3b3b00e14dcdaef55db8a096bad531469a983521abdcf9';
+const setupPublicKey={kty:'EC',x:'9cB4Ll9CUYex6vaMOMRKaL0ZAuuKfj4qfXQeXShqxe0',y:'8qk6F359YTGjUJ-wycVe-ZtW6hW8RpWRwMAywzsuPOk',crv:'P-256'};
 const cookie='__Host-access';
-const headers={'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow, noarchive','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
+const headers={'X-Access-Schema':'2','Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow, noarchive','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
 const cookieValue=(id,age)=>cookie+'='+id+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+age;
 function screen(error='',status=200){
   return new Response(`<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Accesso</title>
@@ -68,8 +68,14 @@ export async function gate(request,sql){
   }
   const fields=new URLSearchParams(body);
   if(path==='/initialize'){
-    const secret=fields.get('secret'),verifier=fields.get('verifier');
-    if(!secret||await digest(secret)!==setupHash||read('salt')||!/^[a-f0-9]{64}$/.test(verifier))return blank(403);
+    const proof=fields.get('signature'),password=fields.get('password');
+    if(!password||!proof||!/^[a-f0-9]{128}$/.test(proof)||read('salt'))return blank(403);
+    const pub=await crypto.subtle.importKey('jwk',setupPublicKey,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+    const bytes=Uint8Array.from(proof.match(/../g),pair=>parseInt(pair,16));
+    if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pub,bytes,encoder.encode('initialize:v1:'+password)))return blank(403);
+    const secret=hex(crypto.getRandomValues(new Uint8Array(32)));
+    const verifier=await digest(secret+':'+password);
+    if(read('salt'))return blank(403);
     set('salt',secret,8e15);
     set('verifier',verifier,8e15);
     return blank(204);

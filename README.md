@@ -53,7 +53,7 @@ Apri [http://127.0.0.1:8788](http://127.0.0.1:8788), crea una partita e apri lâ€
 
 ## Pubblicazione su Cloudflare
 
-Per una nuova installazione occorre generare un segreto casuale di 32 byte in esadecimale e impostare il suo SHA-256 come `setupHash` in `src/access.mjs` prima del deploy. Dopo la pubblicazione, inizializzare una sola volta `/initialize` con POST HTTPS dello stesso origin. I campi form sono `secret` e `verifier`, questâ€™ultimo pari a SHA-256 della stringa UTF-8 composta dal segreto, due punti e password. Usare digest esadecimali minuscoli. Conservare segreto e password fuori dal repository. La verifica avviene nel Durable Object di accesso.
+Per una nuova installazione genera una coppia ECDSA P-256 locale. Imposta solo la chiave pubblica JWK in `setupPublicKey` in `src/access.mjs` prima del deploy. Firma localmente la stringa UTF-8 composta da `initialize:v1:` e password, con SHA-256 e formato IEEE P1363. Dopo la pubblicazione inizializza una sola volta `/initialize` via POST HTTPS dallo stesso origin con i campi form `password` e `signature` (esadecimale minuscolo). Il Worker genera il salt casuale nel Durable Object. La chiave privata resta locale. Password e firma non vanno pubblicate.
 
 Servono un account Cloudflare Workers e l'accesso al relativo ambiente da Wrangler. Dalla cartella estratta:
 
