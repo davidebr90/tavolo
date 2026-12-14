@@ -30,8 +30,9 @@ function loadDeck(){
 export function clubTable(s,{escape,active,playingCard,selection,groups}){
   const g=s.game,t=g.id==='tressette',b=g.id==='burraco',draw=g.phase==='draw';
   const names=s.players.map((name,i)=>'<span '+(g.turn===i&&g.result===null?'aria-current="true"':'')+'>'+
+    (t?'<b class="short-name">'+escape(name)+' · '+g.handCounts[i]+'</b><span class="full-name">':'')+
     ((b||t)&&s.maxPlayers===4?'S'+(i%2+1)+' · ':'')+escape(name)+(s.bots[i]&&name!=='Computer'?' (PC)':'')+(i===s.side&&!s.spectator?' · tu':'')+
-    ' · '+g.handCounts[i]+(g.handCounts[i]===1?' carta':' carte')+'</span>').join('');
+    ' · '+g.handCounts[i]+(g.handCounts[i]===1?' carta':' carte')+(t?'</span>':'')+'</span>').join('');
   const stat=(label,value)=>'<span class="game-stat"><span>'+label+'</span> <b>'+value+'</b></span>';
   let scores='',center='',actions='',note='',hand='';
   if(t){

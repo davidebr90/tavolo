@@ -1349,6 +1349,9 @@ function tableProbe(table) {
     return rect?.width&&rect.height?rect:null;
   };
   const seatEl=side=>find('.seat[data-other="'+side+'"]');
+  // A compact roster is a legend, not the physical location of the players.
+  const felt=table.matches('.table-scopa,.table-briscola,.trick-table,.table-uno')&&box(find('.table-felt,.club-felt'));
+  const total=state.maxPlayers??2;
   // Measure the complete move before inserting overlays or hiding destination cards.
   const effects=[];
   return {find,box,seatEl,
@@ -1360,6 +1363,14 @@ function tableProbe(table) {
     },
     start:()=>fx.playTableEffects(effects),
     seatPoint(side) {
+      if(felt){
+        const place=(side-state.side+total)%total;
+        const {x,y}=seatPositions(total)[place];
+        const dx=total===4?[0,-1,0,1][place]:x;
+        const dy=total===4?[1,0,-1,0][place]:y;
+        return {x:felt.left+felt.width/2+dx*Math.max(0,felt.width/2-28),
+          y:felt.top+felt.height/2+dy*Math.max(0,felt.height/2-25)};
+      }
       const r=box(seatEl(side)?.querySelector('.avatar'))??box(seatEl(side))??
         box(find('.club-players>span:nth-child('+(side+1)+')'))??box(find('.game-stat:nth-child('+(side%2+2)+')'));
       return r?{x:Math.min(innerWidth-32,Math.max(32,r.left+r.width/2)),y:r.top+r.height/2}:null;
@@ -1389,6 +1400,10 @@ function animateCards(next,transition,origins) {
     probe.remove();
   }
   const sized=(r,scale=1)=>r?.width&&sample?{left:r.left+(r.width-sample.width*scale)/2,top:r.top+(r.height-sample.height*scale)/2,width:sample.width*scale,height:sample.height*scale}:r;
+  const destinationAt=side=>{
+    const point=seatPoint(side);
+    return point&&sized({left:point.x-1,top:point.y-1,width:2,height:2},.24);
+  };
   const stockNow=box(find('[data-stock] .pile-back:not([hidden]),[data-stock] .playing-card'));
   const stock=origins.stock?.width?origins.stock:stockNow?.width?stockNow:sized(box(find('[data-stock]')),.45);
   const center=sized(box(find('.card-center .card-line')));
@@ -1396,26 +1411,36 @@ function animateCards(next,transition,origins) {
   const centerCard=card=>'.card-center [data-card="'+CSS.escape(String(card))+'"]:not(.under)';
   const back='<i class="pile-back '+(g.id==='tressette'?'scopa':g.id)+'"></i>';
   const fly=(card,options,selectors=[])=>schedule(fx.flight,{scope,back,face:card===null?back:playingCard(g.id,card),...options,arrival:reveal(selectors)});
+  const indicate=(side,delay=0)=>{
+    const label=seatEl(side)?.querySelector('.seat-plate')??find('.club-players>span:nth-child('+(side+1)+')');
+    if(label&&fx.lively())label.animate([
+      {boxShadow:'inset 0 0 0 0 transparent'},
+      {boxShadow:'inset 0 0 0 2px #ffe4a0',offset:.22},
+      {boxShadow:'inset 0 0 0 2px #ffe4a0',offset:.7},
+      {boxShadow:'inset 0 0 0 0 transparent'}
+    ],{duration:760,delay});
+  };
   const {played,draws}=transition;
   let wait=0, captured=false;
   if(played) {
     const mine=played.side===next.side&&!next.spectator, face=playingCard(g.id,played.card), color=seatColor(played.side);
     const held=mine?origins.hand.get(String(played.card)):null;
-    const origin=held?{x:held.left+held.width/2,y:held.top+held.height*.5}:seatPoint(played.side);
+    const origin=held&&g.id==='scopa'?{x:held.left+held.width/2,y:held.top+held.height*.5}:seatPoint(played.side);
     const takes=g.id==='scopa'?played.take??[]:[];
     // Leave the completed trick readable until the next lead.
     let lead=0;
     const previous=g.id==='briscola'?g.previousTrick:g.id==='tressette'?g.previous:null;
     if(previous&&g.trick.length===1&&seatPoint(previous.winner)){
-      const winner=previous.winner,team=winner%2;
-      const pile='[data-pile="'+team+'"]';
-      const target=box(find(pile+' .capture-art'))??box(find(pile))??box(find('.game-stat:nth-child('+(team+2)+')'));
+      const winner=previous.winner,target=destinationAt(winner);
       if(target){
-        lead=540;
-        schedule(fx.grab,{scope,origin:seatPoint(winner),color:seatColor(winner),gather:200,to:sized(target,.25),
+        // Finish the collecting hand's reach, pull and retreat before the winner leads.
+        lead=200+300+460+220;
+        indicate(winner);
+        schedule(fx.grab,{scope,origin:seatPoint(winner),color:seatColor(winner),gather:200,to:target,
           items:(previous.plays??previous.trick).map(({card})=>({html:playingCard(g.id,card),from:origins.faces.get(String(card))}))});
       }
     }
+    indicate(played.side,lead);
     const gone=g.id==='scopa'&&(takes.length>0||played.clear||transition.newRound);
     const landingEl=gone?null:find(centerCard(played.card));
     const beside=takes.length?origins.faces.get(String(takes[0])):null;
@@ -1433,7 +1458,7 @@ function animateCards(next,transition,origins) {
       if(played.clear)gathers.push({...played.clear,seat:played.clear.team===played.side%2?played.side:(played.side+1)%next.players.length});
       for(const {team,seat,cards} of gathers) {
         const pile='[data-pile="'+team+'"]';
-        schedule(fx.grab,{scope,origin:seatPoint(seat)??origin,color:seatColor(seat),delay:wait,to:box(find(pile+' .capture-art'))??box(find(pile)),
+        schedule(fx.grab,{scope,origin:seatPoint(seat)??origin,color:seatColor(seat),delay:wait,to:destinationAt(seat)??box(find(pile)),
           items:cards.map(card=>card===played.card?{html:face,from:landing,tilt:8,late:wait>0}:{html:playingCard('scopa',card),from:origins.faces.get(String(card)),tilt:Number(tiltOf(card))}),
           arrival:reveal(cards.map(card=>pile+' .capture-art [data-card="'+card+'"]'))});
         wait+=GRAB;
@@ -1483,7 +1508,7 @@ function animateCards(next,transition,origins) {
         deal(card,restRect(destination),true,[selector]);
         continue;
       }
-      const to=box(find(mini))??sized(box(seatEl(side)?.querySelector('.seat-cards'))??box(seatEl(side)),.32);
+      const to=(g.id==='scopa'?null:destinationAt(side))??box(find(mini))??sized(box(seatEl(side)?.querySelector('.seat-cards'))??box(seatEl(side)),.32);
       if(served) {
         const publicTrump=g.id==='briscola'&&played&&!g.remaining&&stock&&side===(first+count-1)%count;
         deal(publicTrump?g.trumpCard:null,to,false,masks);
@@ -2261,7 +2286,7 @@ app.addEventListener('pointerdown',event=>{
   const table=source.closest('.card-table,.club');
   const zone=table.querySelector('.table-felt,.club-felt')??table.querySelector('.card-center');
   if(!zone)return;
-  cardGesture={source,zone,id:event.pointerId,startX:event.clientX,startY:event.clientY,frame:0};
+  cardGesture={source,zone,started:event.timeStamp,id:event.pointerId,startX:event.clientX,startY:event.clientY,frame:0};
   syncGrabCursor();
 });
 window.addEventListener('pointermove',event=>{
@@ -2271,7 +2296,7 @@ window.addEventListener('pointermove',event=>{
   if(!d.ghost) {
     if(Math.hypot(x-d.startX,y-d.startY)<9)return;
     const hand=d.source.closest('.hand');
-    if(event.pointerType==='touch'&&hand?.scrollWidth>hand?.clientWidth&&Math.abs(x-d.startX)>Math.abs(y-d.startY)){
+    if(event.pointerType==='touch'&&!hand?.classList.contains('free-drag')&&hand?.scrollWidth>hand?.clientWidth&&Math.abs(x-d.startX)>Math.abs(y-d.startY)){
       cancelCardGesture();
       return;
     }
@@ -2306,7 +2331,17 @@ window.addEventListener('pointerup',event=>{
   if(!d||event.pointerId!==d.id)return;
   const play=d.source.isConnected&&d.ghost&&overCardTable(d.zone,event.clientX,event.clientY);
   cancelCardGesture();
-  if(!d.ghost)return;
+  if(!d.ghost){
+    // After a winning drag Chromium may omit the next synthesized click.
+    // Commit short touches once, leaving long presses to the card inspector.
+    if(event.pointerType==='touch'&&d.source.matches('[data-hand]:enabled')&&
+       d.source.closest('.table-briscola,.trick-table,.table-uno')&&d.source.isConnected&&
+       event.timeStamp-d.started<340&&Math.hypot(event.clientX-d.startX,event.clientY-d.startY)<9&&acting()){
+      d.source.addEventListener('touchend',e=>e.preventDefault(),{once:true,passive:false});
+      playHand(d.source.dataset.hand);
+    }
+    return;
+  }
   if(play&&acting()){
     if(d.source.dataset.pick!==undefined){
       const cards=[...new Set([...selection,Number(d.source.dataset.pick)])];
@@ -2413,8 +2448,8 @@ app.addEventListener('click',async e=>{
     return;
   }
   if(d.summary!==undefined){
-    const labels=[...app.querySelectorAll('.match :is(.seat-info,.stock,.pile-inspect,.score-label,.scopa-progress,.club-players span,.club-score,.poker-pot,.poker-event,.direction)')];
-    showModal('<h2>Al tavolo</h2><div class="summary-list">'+labels.map(el=>'<p>'+escape(el.matches('.seat-info,.scopa-progress')?[...el.children].map(c=>c.textContent.trim()).join(' · '):el.textContent.trim())+'</p>').join('')+'</div>');
+    const labels=[...app.querySelectorAll('.match :is(.seat-info,.stock,.pile-inspect,.score-label,.scopa-progress,.club-players>span,.club-score,.poker-pot,.poker-event,.direction)')];
+    showModal('<h2>Al tavolo</h2><div class="summary-list">'+labels.map(el=>'<p>'+escape(el.matches('.seat-info,.scopa-progress')?[...el.children].map(c=>c.textContent.trim()).join(' · '):(el.querySelector('.full-name')??el).textContent.trim())+'</p>').join('')+'</div>');
     return;
   }
   if(['ask','clues','word','face'].some(k=>k in d)){

@@ -237,7 +237,7 @@ html[data-motion=calm] .stack-faces .printed::before,html[data-motion=calm] .sta
 }
 
 #app .table-briscola .seat .seat-info>.brief-seat{display:none}
-@media(max-width:760px) and (min-height:541px){
+@media(max-width:760px) and (min-height:541px), (min-width:610px) and (max-width:960px) and (max-height:540px){
   #app .table-briscola .team-zone .pile-inspect>span:last-child{justify-items:center;text-align:center;width:100%}
   #app :is(.table-briscola,.table-uno)[data-seats="4"] .table-seats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding-inline:0}
   #app :is(.table-briscola,.table-uno)[data-seats="4"] .table-seats .seat{min-width:0;width:100%}
@@ -276,4 +276,33 @@ html[data-motion=calm] .stack-faces .printed::before,html[data-motion=calm] .sta
   #app .match .table-uno .card-center .card-line{min-height:0;padding-block:2px}
   #app .match .table-uno .card-center .playing-card{width:clamp(48px,calc((100svh - 485px)*.65),66px)}
   #app .match .table-uno .felt-grid{gap:3px;padding-block:2px}
+}
+
+#app .hand.free-drag button[data-hand]:enabled{touch-action:pinch-zoom}
+@media(min-width:610px) and (max-width:960px) and (max-height:540px){
+  #app .match :is(.table-uno,.trick-table) .hand{
+    --hand-rows:2;display:grid;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:max-content;
+    justify-content:safe center;gap:4px;padding:4px
+  }
+  #app .match .table-uno .hand .playing-card{width:min(calc((100svh - 180px)/3),calc((36vw - 42px)/4));height:auto;min-width:0;aspect-ratio:2/3}
+  #app .match .table-uno .hand[style*="--dense"] .playing-card{width:var(--dense)}
+
+}
+
+.trick-table .club-players .short-name{display:none}
+.trick-table .club-players .full-name{padding:0;background:none}
+@media(min-width:610px) and (max-width:960px) and (max-height:540px){
+  #app .match>.trick-table{display:grid;grid-template-columns:55fr 45fr;grid-template-rows:32px 36px minmax(0,1fr);height:calc(100svh - 110px);min-width:0}
+  #app .trick-table .club-players{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:0;gap:3px}
+  #app .trick-table .club-players>span{padding:5px 3px;text-align:center;min-width:0}
+  #app .trick-table .short-name{display:block;font-size:.73rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #app .trick-table .full-name,#app .trick-table .club-actions:empty{display:none}
+  #app .trick-table .club-felt{grid-row:3;min-height:0}
+  #app .trick-table .club-felt .card-center{height:100%;min-height:0;flex-wrap:nowrap;align-items:center}
+  #app .trick-table .trick-card .playing-card{height:min(24svh,14vw)}
+  #app .match .trick-table .hand .playing-card{height:min(24svh,calc((43vw - 48px)*.31));width:auto;min-width:0}
+  #app .match :is(.table-briscola,.table-uno) .table-rail{height:calc(100svh - 166px);display:grid;grid-template-rows:minmax(0,1fr)}
+  #app .match :is(.table-briscola,.table-uno) .table-felt{min-height:0;display:grid;align-content:center}
+  #app .match .table-briscola .card-center{grid-template-rows:20px minmax(60px,1fr) 22px}
+  #app .match .table-briscola .card-center .playing-card{height:clamp(42px,calc(100svh - 330px),90px)}
 }
