@@ -121,6 +121,9 @@ test('Full solitaire games and victory effects',{skip:!process.env.TAVOLO_BROWSE
       if(process.env.SOLO_SCREEN&&i===28){await p.waitForTimeout(330);await p.screenshot({path:'../'+id+width+'-321.png'});}
     }
     await p.waitForTimeout(1250);
+    assert.equal(await p.locator('.sol-board button:enabled').count(),0);
+    assert.ok(!(await p.locator('.solo').innerText()).includes('Puoi giocare'));
+    assert.ok(await p.locator('.sol-bounce').evaluateAll(cards=>new Set(cards.map(el=>el.dataset.face)).size>4));
     if(process.env.SOLO_SCREEN)await p.screenshot({path:'../win'+id+width+'-321.png'});
     await p.waitForTimeout(4300);
     const stats=await p.evaluate(()=>window.stats);

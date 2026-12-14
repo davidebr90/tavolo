@@ -21,14 +21,14 @@ export function solitaire(g,playingCard){
   }
   const card=(c,covered=false)=>'<button class="sol-card" data-sol="'+c+'" aria-label="'+rank(c,n)+' di '+suitName(n)[Math.floor(c/n)]+'">'+face(c,covered)+'</button>';
   const remaining=g.columns.reduce((a,p)=>a+p.length,0);
-  const progress=golf?remaining+' da togliere':g.bases.reduce((a,c)=>a+(c===null?0:c%n+1),0)+' / '+4*n;
+  const progress=golf?(ended?'7 / 7 colonne':remaining+' da togliere'):g.bases.reduce((a,c)=>a+(c===null?0:c%n+1),0)+' / '+4*n;
   const hint=ended?'Completato!':!g.legal.length&&!g.remaining&&(golf||g.waste===null)?'Nessuna mossa · Annulla o ricomincia':
     golf?'Tocca una carta di valore adiacente':'Alterna i colori · Assi sulle basi';
   const adjacent=golf?[g.waste%n-1,g.waste%n+1].filter(v=>v>=0&&v<n).map(v=>rank(v,n)).join(' o '):'';
-  const top='<button class="sol-stock" data-solo-action="draw" aria-label="'+(g.remaining?'Pesca':golf?'Mazzo esaurito':'Ricicla')+'" '+(!g.remaining&&(golf||g.waste===null)?'disabled':'')+'>'+
+  const top='<button class="sol-stock" data-solo-action="draw" aria-label="'+(ended?'Partita conclusa':g.remaining?'Pesca':golf?'Mazzo esaurito':'Ricicla')+'" '+(ended||!g.remaining&&(golf||g.waste===null)?'disabled':'')+'>'+
     (g.remaining?backFace:golf?'–':'↻')+'<small>'+g.remaining+'</small></button>'+
     '<div class="sol-slot" data-place="11">'+(g.waste===null?'':card(g.waste))+'</div>'+
-    (golf?'<div class="sol-golf-info">Puoi giocare<strong>'+adjacent+'</strong></div>':'<span></span>'+g.bases.map((c,i)=>
+    (golf?'<div class="sol-golf-info">'+(ended?'Tavolo libero<strong>'+g.moves+' mosse</strong>':'Puoi giocare<strong>'+adjacent+'</strong>')+'</div>':'<span></span>'+g.bases.map((c,i)=>
       '<button class="sol-slot" data-place="'+(i+7)+'" aria-label="Base di '+suitName(n)[i]+'" '+(c===null?'':'data-sol="'+c+'"')+'>'+
         (c===null?symbols(n)[i]:face(c))+'</button>').join(''));
   const columns=g.columns.map((p,i)=>{
@@ -77,6 +77,7 @@ export function setupSolo(g,modal,showModal,send,newDeal){
 export function bindSolo(root,g,active,send,setup){
   const board=root.querySelector('.sol-board'),status=root.querySelector('.sol-caption span');
   if(!board||!active)return;
+  if(g.result!==null)board.querySelectorAll('button').forEach(button=>button.disabled=true);
   const hint=status.textContent;
   let selected=null,drag=null,ignore=false;
   const golf=g.id==='golf';
@@ -212,6 +213,14 @@ function celebrate(root){
     const j=i%sources.length,r=origins[j],el=sources[j].cloneNode(true);
     el.classList.add('sol-bounce');
     el.setAttribute('aria-hidden','true');
+    if(el.classList.contains('printed')){
+      // Deal the celebration down through each suit, even in Golf where
+      // only one discard remains visible at the end.
+      const suit=sources.length===1?i%4:Math.floor(Number(el.dataset.face)/13);
+      const c=suit*13+12-Math.floor(i/4);
+      el.dataset.face=String(c);
+      el.querySelector('.sol-index').textContent=rank(c,13)+symbols(13)[suit];
+    }
     area.append(el);
     let x=r.left-b.left,y=r.top-b.top,vy=-2-Math.random()*4;
     el.style.width=r.width+'px';el.style.height=r.height+'px';
