@@ -1255,7 +1255,7 @@ function tableSeats(g,custom={}) {
     const plate=occupied?'<button type="button" class="seat-plate" data-seat-info="'+seat+'" aria-haspopup="dialog" aria-label="Posto '+(seat+1)+' · '+title+'" title="'+title+'">':'<span class="seat-plate">';
     return '<li class="seat'+(own?' me':'')+(onAxis?' on-axis':'')+(occupied?'':' vacant')+(custom.state?.(info)??'')+'" data-other="'+seat+'" style="'+style+'"'+(seatHasTurn(state,seat)&&custom.turn!==null?' aria-current="true"':'')+'>'+
       plate+'<span class="avatar seat-'+seat+'" aria-hidden="true">'+(occupied?initial(state.players[seat],state.playerMarkup?.[seat]):'+')+'</span>'+
-      '<span class="seat-info"><strong>'+name+(own?' (tu)':'')+(occupied?botTag(state,seat):'')+'</strong><small>'+(uno?'<b class="uno-call">UNO!</b> ':'')+details+'</small></span>'+
+      '<span class="seat-info"><strong>'+name+(own?' (tu)':'')+(occupied?botTag(state,seat):'')+'</strong><small>'+(uno?'<b class="uno-call">UNO!</b> ':'') +details+'</small>'+(g.id==='briscola'&&total===4?'<small class="brief-seat">'+(occupied&&!waiting?'S'+(seat%2+1)+' · '+cardsText:'In attesa')+'</small>':'')+'</span>'+
       (occupied&&!custom.detail?'<b class="seat-count'+(uno?' calling':'')+'" aria-hidden="true">'+(uno?'UNO!':count)+'</b>':'')+(custom.badge?.(info)??'')+
       (occupied?'</button>':'</span>')+fan+'</li>';
   }).join('');

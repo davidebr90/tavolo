@@ -160,6 +160,25 @@ test('Complete Scala 40 and Burraco deals and Scopa with chat, sampled during mo
     await p.close();
   }));
   {
+    const {start,token}=gameRun('scala40',7);
+    start.game.hands[0]=[52,7,21,73,26,30,32,34,39,41,42,43,47,50];
+    start.game.turn=0;
+    start.game.phase='play';
+    const p=await open(start,token,1440,724);
+    await p.waitForSelector('html.printed-ready');
+    const card=p.locator('[data-pick="32"]');
+    await card.click();
+    await p.mouse.move(1,1);
+    await card.hover();
+    const lifted=p.locator('#card-glass .lift-selected');
+    await lifted.waitFor();
+    assert.deepEqual(await lifted.evaluate(el=>{
+      const css=getComputedStyle(el);
+      return [el.dataset.face,css.backgroundSize,css.backgroundImage.startsWith('url(')];
+    }),['32','100% 100%',true]);
+    await p.close();
+  }
+  {
     const {start,token}=gameRun('burraco',7);
     start.game.melds=[[37,89,105],[39,52,26],[5,6,7,8,40,10],[45,97,1],[23,49,101]].map((cards,i)=>({cards,owner:i<2?0:1}));
     start.game.discard=[];

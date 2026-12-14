@@ -32,20 +32,24 @@ export function clubTable(s,{escape,active,playingCard,selection,groups}){
   const names=s.players.map((name,i)=>'<span '+(g.turn===i&&g.result===null?'aria-current="true"':'')+'>'+
     ((b||t)&&s.maxPlayers===4?'S'+(i%2+1)+' · ':'')+escape(name)+(s.bots[i]&&name!=='Computer'?' (PC)':'')+(i===s.side&&!s.spectator?' · tu':'')+
     ' · '+g.handCounts[i]+(g.handCounts[i]===1?' carta':' carte')+'</span>').join('');
+  const stat=(label,value)=>'<span class="game-stat"><span>'+label+'</span> <b>'+value+'</b></span>';
   let scores='',center='',actions='',note='',hand='';
   if(t){
-    scores='Mazzo '+g.round+' · '+g.scores.join(' – ')+' / 21 · Terzi '+g.thirds.join(' – ');
+    scores=stat('Mazzo',g.round)+g.scores.map((score,i)=>{
+      const label=s.spectator?'Squadra '+(i+1):i===s.side%2?'La tua squadra':'Avversari';
+      return stat(label,score+' / 21<small>Terzi '+g.thirds[i]+'</small>');
+    }).join('');
     const plays=g.trick.length?g.trick:g.previous?.trick??[];
     note=g.trick.length?'Rispondi al seme, se puoi':g.previous?'Presa di '+escape(s.players[g.previous.winner]):'Inizia la prima presa';
     center=plays.map(p=>'<span class="trick-card">'+playingCard('scopa',p.card)+'<small>'+escape(s.players[p.side])+'</small></span>').join('');
     hand=g.hand.map(c=>playingCard('scopa',c,'data-hand="'+c+'"',active&&g.playable.includes(c))).join('');
   }else{
-    scores=g.result!==null?'Punteggi finali · '+g.scores.join(' / '):'Mazzo '+g.remaining+' · Scarti '+g.pileCount+
-      (b?' · Pozzetti '+g.taken.map(v=>v?'✓':'–').join(' / '):g.opened?' · Aperto':' · Apertura 40');
+    scores=g.result!==null?stat('Punteggi finali',g.scores.join(' / ')):stat('Mazzo',g.remaining)+stat('Scarti',g.pileCount)+
+      (b?stat('Pozzetti',g.taken.map((v,i)=>'S'+(i+1)+' '+(v?'✓':'–')).join('  ')):stat('Apertura',g.opened?'Fatta':40));
     const chosen=[...selection],staged=groups.flat();
     const points=groups.reduce((sum,cards)=>sum+meld(cards,b).points,0)+(meld(chosen,b)?.points??0);
     note=g.result!==null?'Fine smazzata':!active?'In attesa della giocata':draw?'Pesca o raccogli dagli scarti':
-      (!b&&!g.opened?'Apertura '+points+' / 40 · ':'')+(chosen.length?chosen.length+' selezionate':'Scegli le carte da calare o scartare');
+      (!b&&!g.opened?'Apertura '+points+' / 40 · ':'')+(chosen.length?chosen.length+(chosen.length===1?' selezionata':' selezionate'):'Scegli le carte da calare o scartare');
     loadDeck();
     const piles=[];
     const chunks=Math.max(1,Math.ceil(g.pile.length/10));
