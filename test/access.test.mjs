@@ -18,6 +18,11 @@ function testGate(){
 }
 test('Anonymous visitors see the same gate on direct links and assets',async()=>{
   const send=testGate(),home=await send('/');
+  assert.equal(home.headers.get('Referrer-Policy'),'same-origin');
+  for(const origin of ['null','https://other.invalid']){
+    const denied=await authorize(new Request('https://test.invalid/access',{method:'POST',headers:{Origin:origin}}),{});
+    assert.equal(denied.status,403);
+  }
   const html=await home.text();
   assert.ok(!/tavolo|app.mjs|scopa/i.test(html));
   assert.equal(await (await send('/app.mjs')).text(),html);

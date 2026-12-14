@@ -3,7 +3,7 @@ const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'
 const digest=async text=>hex(await crypto.subtle.digest('SHA-256',encoder.encode(text)));
 const setupPublicKey={kty:'EC',x:'9cB4Ll9CUYex6vaMOMRKaL0ZAuuKfj4qfXQeXShqxe0',y:'8qk6F359YTGjUJ-wycVe-ZtW6hW8RpWRwMAywzsuPOk',crv:'P-256'};
 const cookie='__Host-access';
-const headers={'X-Access-Schema':'2','Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow, noarchive','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
+const headers={'X-Access-Schema':'2','Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow, noarchive','Referrer-Policy':'same-origin','X-Content-Type-Options':'nosniff'};
 const cookieValue=(id,age)=>cookie+'='+id+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+age;
 function screen(error='',status=200){
   return new Response(`<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Accesso</title>
