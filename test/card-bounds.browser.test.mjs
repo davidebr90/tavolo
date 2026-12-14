@@ -33,6 +33,17 @@ test('Ranks, suits and selection borders fit the hand, including adjacent select
     for(const [width,height] of [[1366,683],[1440,900],[1024,600],[768,1024],[390,844],[360,640],[320,568],[844,390]]){
       await page.setViewportSize({width,height});
       await page.waitForFunction(w=>innerWidth===w,width);
+      // Check a selected card at the edge and one next to another selection.
+      for(const face of [cards.nth(6),cards.last()]){
+        await page.mouse.move(1,1);
+        await face.hover();
+        const preview=page.locator('#card-glass > *');
+        await preview.waitFor({timeout:3000});
+        const box=await preview.boundingBox();
+        assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height,
+          game+' '+width+'×'+height+' preview outside viewport');
+        assert.equal(await face.getAttribute('aria-pressed'),'true');
+      }
       const issues=await page.locator('.club .hand').evaluate(hand=>{
         const bounds=hand.getBoundingClientRect(),errors=[];
         const rects=Array.from(hand.children,c=>c.getBoundingClientRect());

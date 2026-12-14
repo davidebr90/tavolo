@@ -17,6 +17,9 @@
 #app .poker-controls [data-action=choose-bet]{display:inline-flex}
 #app .table-uno .card-moves button,#app .poker-controls button{min-height:44px}
 #app .club-actions{min-height:52px}
+@media(max-width:600px){
+  #app .club .club-note{min-height:calc(2.6em + 6px);padding-block:3px}
+}
 #app .card-table .table-seats{scrollbar-width:none}
 #app .table-scopa:not(.table-briscola) .card-center .card-line{scrollbar-width:none;scroll-snap-type:x proximity}
 #app .card-center .card-line>*{scroll-snap-align:start}
@@ -36,4 +39,9 @@
 @media(max-width:760px) and (min-height:541px){
   #app .table-scopa:not(.table-briscola) .felt-side{min-height:66px}
   #app .table-uno .card-moves:not(:empty){display:grid;grid-template-columns:1fr minmax(5.7rem,34%)}
+}
+@media(max-width:760px) and (min-height:541px) and (max-height:620px){
+  #app .table-briscola .card-center{padding-block:0;grid-template-rows:auto minmax(5.8rem,auto) 2.1rem}
+  #app .table-uno .felt-grid{padding-block:4px;row-gap:2px}
+  #app .table-uno .card-center{padding-block:2px}
 }

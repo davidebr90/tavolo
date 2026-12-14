@@ -1,6 +1,8 @@
 // The preview is outside the scrolling row. It never replaces a playable card.
 export function cardView(app){
   const selector='.hand .playing-card,.hand .french-card,.card-center .playing-card,.card-center .french-card,.briscola-stock .trump';
+  // A meld button receives the pointer, while its printed face ignores hit testing.
+  const faceOf=target=>target.closest(selector)??target.closest('.club-card,.exchange-card,.pocket-card')?.querySelector('.french-card');
   let source,timer,press,blocked,geometry;
   const glass=document.createElement('div');
   glass.id='card-glass';
@@ -38,22 +40,22 @@ export function cardView(app){
   }
   app.addEventListener('pointerover',e=>{
     if(e.pointerType!=='mouse'||e.buttons)return;
-    const c=e.target.closest(selector);
+    const c=faceOf(e.target);
     if(c&&c!==source&&!c.classList.contains('under'))schedule(c,220);
   });
   app.addEventListener('pointerout',e=>{
-    if(e.pointerType==='mouse'&&source&&!source.contains(e.relatedTarget))hide();
+    if(e.pointerType==='mouse'&&source&&(!e.relatedTarget?.closest||faceOf(e.relatedTarget)!==source))hide();
   });
   app.addEventListener('focusin',e=>{
     if(!e.target.matches(':focus-visible'))return;
-    const c=e.target.matches(selector)?e.target:e.target.querySelector('.french-card');
+    const c=faceOf(e.target);
     if(c)schedule(c,260);
   });
   app.addEventListener('focusout',hide);
   document.addEventListener('pointerdown',e=>{
     hide();
     blocked=null;
-    const c=e.target.closest(selector);
+    const c=faceOf(e.target);
     if(!c||!app.contains(c)||e.button!==0)return;
     if(!c.closest('button:enabled')){
       source=c;show(c);timer=setTimeout(hide,1600);

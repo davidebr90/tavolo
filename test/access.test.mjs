@@ -49,3 +49,22 @@ test('Repeated wrong passwords are throttled',async()=>{
   for(let i=0;i<8;i++)assert.equal((await send('/access','','password=other')).status,401);
   assert.equal((await send('/access','','password=other')).status,429);
 });
+
+test('Chrome sends the site origin when submitting the access form',{skip:!process.env.TAVOLO_BROWSER_TEST},async t=>{
+  const {chromium}=await import(process.env.TAVOLO_PLAYWRIGHT_MODULE||'playwright');
+  const browser=await chromium.launch({executablePath:process.env.TAVOLO_CHROME});
+  t.after(()=>browser.close());
+  const page=await browser.newPage();
+  const home=await testGate()('/');
+  const body=await home.text(),headers=Object.fromEntries(home.headers);
+  const site='https://test.invalid';
+  await page.route('**/*',route=>route.request().url()===site+'/'?
+    route.fulfill({headers,body}):route.fulfill({status:204}));
+  await page.goto(site);
+  const sent=page.waitForRequest(site+'/access',{timeout:5000});
+  await page.fill('input[name=password]','example');
+  await page.press('input[name=password]','Enter');
+  const request=await sent;
+  assert.equal(request.method(),'POST');
+  assert.equal(await request.headerValue('origin'),site);
+});
