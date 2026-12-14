@@ -3,7 +3,7 @@ import {officeControls,officeHome,currentOffice,registerOffice} from './offices.
 import {salonTable,salonArt,faces,traits} from './salon.mjs';
 import {installTableMenu} from './table-menu.mjs';
 import {commands,roomList,checkpointTime} from './game-menu.mjs';
-import {fundForm,fundInput,fundButton,fundDetails} from './fund.mjs';
+import {tableBalances,tableValue,fundForm,fundInput,fundButton,fundDetails} from './fund.mjs';
 import {soloId,solitaire,bindSolo,setupSolo,soloRects,animateSolo} from './solitaire.mjs';
 import {traditionalGame,traditionalTable,traditionalLog} from './traditional-table.mjs';
 import {clubIds,clubTable} from './club-table.mjs';
@@ -860,6 +860,7 @@ function revealPanel(selector,focusComposer) {
 function rules(id,enter=true) {
   const g=catalog[id];
   return '<div class="rules'+(enter?' enter':'')+'"><h2>Come si gioca a <em>'+(id==='chess'?'scacchi':id==='dama'?'dama':g.name.toLowerCase())+'</em></h2>'+
+    (isPoker(id)||traditionalGame(id)?'<p>Saldi e puntate sono espressi in '+(state?.game.id===id&&state.fund?(state.fund.currency==='USD'?'dollari virtuali ($)':'euro virtuali (€)'):'gettoni, oppure nella valuta virtuale scelta per il fondo')+'.</p>':'')+
     guides[id].map(([title,copy,kind],i)=>'<section'+(kind?' class="rule-'+kind+'"':'')+' style="--i:'+i+'"><h3>'+title+'</h3>'+
       (Array.isArray(copy)?'<ul>'+copy.map(item=>'<li>'+item+'</li>').join('')+'</ul>':'<p>'+copy+'</p>')+'</section>').join('')+
     (g.source?'<a href="'+g.source[1]+'" target="_blank" rel="noopener noreferrer">'+g.source[0]+' ↗</a>':'<p>Gioco originale di Tavolo</p>')+'</div>';
@@ -1621,7 +1622,7 @@ function openTakeChoices() {
 function openPokerBet() {
   const version=state.version;
   if(!acting()||!Number.isInteger(game().legal?.maxRaiseTo))return;
-  showModal('<h2>La tua puntata</h2>'+pokerRaiseForm(game(),raiseTo,'mobile-raise-to'));
+  showModal('<h2>La tua puntata</h2>'+pokerRaiseForm(game(),raiseTo,'mobile-raise-to',state.fund));
   restoreCardControl('[data-action="choose-bet"]:enabled');
   const form=modal.querySelector('.poker-raise'), input=form.querySelector('input');
   form.onclick=event=>{
@@ -3071,7 +3072,14 @@ function profileHint() {
 const profileAvatar=(key,name)=>'<span class="avatar seat-'+personal.profileHue(key)+'" aria-hidden="true">'+escape(Array.from(name||'?')[0].toLocaleUpperCase('it'))+'</span>';
 function profileMarkup() {
   const key=activeProfile(), name=profileName(key), list=knownProfiles();
-  const rooms=savedSeats().length;
+  const seats=savedSeats(),rooms=seats.length;
+  const accounts=seats.map(({code})=>{
+    const s=seenRooms.get(code);
+    if(!s||s.closed||s.spectator||s.game.result!==null)return '';
+    const balance=tableBalances(s)?.[s.side];
+    if(balance==null)return '';
+    return '<li>'+escape(s.roomName||catalog[s.game.id].name)+' · #'+code.slice(-4)+'<strong>'+tableValue(s.fund,balance)+'</strong></li>';
+  }).join('');
   const card=key?
     '<section class="profile-card">'+profileAvatar(key,name)+'<form class="profile-name-form"><label for="profile-name">Nome del profilo</label><div class="form-row"><input id="profile-name" maxlength="40" autocomplete="off" value="'+escape(name)+'" placeholder="Per esempio: Davide · ufficio"><button class="outline">Salva</button></div>'+
     '<small>'+(rooms===1?'1 partita collegata':rooms+' partite collegate')+' · il profilo resta attivo 90 giorni dall’ultimo uso</small></form></section>'+
@@ -3084,7 +3092,7 @@ function profileMarkup() {
     (entry.key===key?'':'<button type="button" class="outline" data-profile="use" data-key="'+entry.key+'">Usa</button>')+
     '<button type="button" class="link" data-profile="forget" data-key="'+entry.key+'">Dimentica</button></li>').join('')+'</ul>':'';
   return '<div class="profile-dialog"><h2>Il tuo <em>profilo</em></h2><p class="profile-lead">Il profilo raccoglie le tue partite e il tuo nickname, senza password. Con il link personale lo riapri ovunque e ritrovi le partite in corso.</p>'+
-    card+others+
+    card+(accounts?'<h3>Saldi virtuali per partita</h3><ul class="fund-awards">'+accounts+'</ul>':'')+others+
     '<details class="profile-more"><summary>Apri un profilo con il link personale</summary><form class="profile-open"><div class="form-row"><input id="profile-paste" autocomplete="off" placeholder="Incolla qui il link personale"><button class="primary">Apri</button></div></form></details>'+
     '<details class="profile-more"><summary>Crea un altro profilo</summary><form class="profile-new"><div class="form-row"><input id="profile-new-name" maxlength="40" autocomplete="off" placeholder="Nome del nuovo profilo"><button class="outline">Crea e usa</button></div><small>Le partite del profilo attuale restano raggiungibili dal suo link.</small></form></details>'+
     '<div class="profile-footer"><button type="button" class="outline" data-profile="nickname">'+icon('profile')+'Cambia nickname</button></div>'+

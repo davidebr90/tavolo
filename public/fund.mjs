@@ -2,6 +2,16 @@ export const amount=({cents,currency})=>new Intl.NumberFormat('it-IT',{
   style:'currency',currency,currencyDisplay:'narrowSymbol'
 }).format(cents/100);
 
+// Game balances use whole units. Only the shared prize is stored in cents.
+export const unit=fund=>fund?.currency==='USD'?'$':fund?.currency==='EUR'?'€':'';
+export const tableValue=(fund,value)=>unit(fund)?value+'\u00a0'+unit(fund):String(value);
+export function tableBalances(s){
+  if(!s?.fund)return;
+  const g=s.game;
+  if(g.stacks)return g.stacks.map((n,i)=>s.players.length<s.maxPlayers?n+g.contributions[i]:n);
+  if(['sette-mezzo','stoppa'].includes(g.id))return g.scores;
+}
+
 export function fundForm(form){
   form.insertAdjacentHTML('afterend',`<div class="fund-setup">
     <label><input type="checkbox" id="fund-enable"> Fondo cassa virtuale</label>
@@ -30,9 +40,12 @@ export function fundButton(s){
 }
 export function fundDetails(s,escape){
   const f=s.fund;
+  const balances=tableBalances(s);
+  const accounts=balances?'<h3>Saldi al tavolo</h3><ul class="fund-awards">'+s.players.map((name,i)=>
+    '<li>'+escape(name)+(i===s.side&&!s.spectator?' (tu)':'')+'<strong>'+tableValue(f,balances[i])+'</strong></li>').join('')+'</ul>':'';
   const rows=f.awards.map(a=>'<li>'+escape(s.players[a.side])+'<strong>'+amount({...f,cents:a.cents})+'</strong></li>').join('');
   return '<h2>Fondo cassa virtuale</h2><p class="fund-total">'+amount(f)+' · '+f.currency+'</p>'+
     (rows?'<h3>Premi assegnati</h3><ul class="fund-awards">'+rows+'</ul>':s.closed?'<p>Partita chiusa senza premi.</p>':
     '<p>Il totale va a chi vince la partita. In squadra o a pari merito viene diviso tra i vincitori, inclusi i computer.</p>')+
-    '<p>Importi di fantasia, senza valore reale. Le puntate e i punti del gioco restano separati. Ogni rivincita riparte con lo stesso fondo.</p>';
+    accounts+'<p>Importi virtuali senza valore reale. Il fondo è il premio finale, separato dai saldi di gioco. Ogni rivincita riparte con lo stesso fondo.</p>';
 }

@@ -27,3 +27,16 @@ test('Only winners split the fund and keep the last cent',()=>{
     assert.deepEqual(split(game),[{side:1,cents:500},{side:3,cents:499}]);
   assert.equal(split({id:'burraco',result:'draw'}).reduce((n,a)=>n+a.cents,0),999);
 });
+
+import {pokerRaiseForm} from '../public/poker-table.mjs';
+test('Raise shortcuts retain integer values in both currencies',()=>{
+  const game={legal:{minRaiseTo:6,maxRaiseTo:97,call:2},pot:8,bets:[2,4]};
+  for(const [currency,symbol] of [['USD','$'],['EUR','€']]){
+    const html=pokerRaiseForm(game,10,'mobile-raise-to',{currency});
+    assert.ok(html.includes('Rilancia a '+symbol));
+    assert.ok(html.includes('All-in · 97\u00a0'+symbol));
+    assert.ok(html.includes('data-raise-set="97"'));
+    assert.ok(html.includes('Puntata totale in '+currency));
+    assert.doesNotMatch(html,/fiches/i);
+  }
+});

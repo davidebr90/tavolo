@@ -1,9 +1,13 @@
+import {tableValue} from './fund.mjs';
+const logLabel=(s,label)=>s.fund?label.replace(/^(Punta |.* · \+?)(\d+)$/, (all,prefix,n)=>
+  /^(Punta|Vede|Rilancia|Chiude|Stoppa di Re|Giro |Punto grosso)/.test(prefix)?prefix+tableValue(s.fund,n):all):label;
 const values=['','Asso','2','3','4','5','6','7','Fante','Cavallo','Re'];
 const names={hit:'Carta',stand:'Sto',next:'Nuova mano',pass:'Passo',continue:'Gioca',claim:'Annulla stoppata'};
 const total=h=>h.reduce((a,b)=>a+b,0);
 export const traditionalGame=id=>id==='sette-mezzo'||id==='stoppa';
 
 export function traditionalTable(s,{escape,active,playingCard,cardHints,cardFace}){
+  const money=n=>tableValue(s.fund,n);
   const g=s.game,seven=g.id==='sette-mezzo',m=g.mine;
   const name=i=>escape(s.players[i]);
   const sequence=g.phase==='sequence',show=['settled','end'].includes(g.phase);
@@ -11,16 +15,16 @@ export function traditionalTable(s,{escape,active,playingCard,cardHints,cardFace
     (g.phase==='small'?(g.round===4?'Carta singola':'Punto piccolo '+g.round+' / 3'):
       g.phase==='big'?'Punto grosso':g.phase==='end'?'Risultato':'Stoppata');
   const subtitle=seven?'Banco · '+name(g.dealer):g.variant==='pugliese'?'Pugliese · Andria':'Classica';
-  const balance=seven?'Puntate '+total(g.bets):g.pot?'Piatto '+g.pot:'Riepilogo';
+  const balance=seven?'Puntate '+money(total(g.bets)):g.pot?'Piatto '+money(g.pot):'Riepilogo';
   const roster=s.players.map((n,i)=>{
     const role=i===g.dealer?(seven?'Banco':'Mazziere'):i===s.side&&!s.spectator?'Tu':'';
-    const detail=seven&&show?(g.changes[i]>0?'+':'')+g.changes[i]:
-      sequence||g.phase==='end'?g.handCounts[i]+(g.handCounts[i]===1?' carta':' carte'):g.folded?.[i]?'Passo':g.bets[i]?'Punta '+g.bets[i]:role;
-    return '<button class="trad-seat" data-trad-log="'+i+'" '+(g.turn===i&&g.result===null?'aria-current="true"':'')+'><strong>'+name(i)+'</strong><span>◉ '+g.scores[i]+'</span><small>'+detail+'</small></button>';
+    const detail=seven&&show?(g.changes[i]>0?'+':'')+money(g.changes[i]):
+      sequence||g.phase==='end'?g.handCounts[i]+(g.handCounts[i]===1?' carta':' carte'):g.folded?.[i]?'Passo':g.bets[i]?'Punta '+money(g.bets[i]):role;
+    return '<button class="trad-seat" data-trad-log="'+i+'" '+(g.turn===i&&g.result===null?'aria-current="true"':'')+'><strong>'+name(i)+'</strong><span>'+(s.fund?'':'◉ ')+money(g.scores[i])+'</span><small>'+detail+'</small></button>';
   }).join('');
   const chosen=seven?(show?g.dealer:g.last?.side??g.dealer):null;
   const cards=seven?g.exposed[chosen]:g.last?.cards.length?g.last.cards:[];
-  const label=g.last?name(g.last.side)+' · '+escape(g.last.label):'Carte distribuite';
+  const label=g.last?name(g.last.side)+' · '+escape(logLabel(s,g.last.label)):'Carte distribuite';
   const picture=c=>playingCard('scopa',c);
   const center=(seven&&!show?'<i class="pile-back scopa"></i>':'')+cards.map(picture).join('');
   const prompt=!m?'Spettatore':seven?
@@ -34,7 +38,7 @@ export function traditionalTable(s,{escape,active,playingCard,cardHints,cardFace
   }).join('');
   function action(key){
     const amount=Number(key)*(g.phase==='big'?6:3);
-    const label=names[key]??(seven?'Punta '+key:(amount===g.bid?'Vedo':['','Uno','Di più','Tutto'][key])+' · '+amount);
+    const label=names[key]??(seven?'Punta '+money(key):(amount===g.bid?'Vedo':['','Uno','Di più','Tutto'][key])+' · '+money(amount));
     return '<button class="'+(key==='pass'||key==='stand'||key==='continue'?'outline':'primary')+'" data-trad="'+key+'">'+label+'</button>';
   }
   const controls=active&&!sequence?m.choices.map(action).join(''):active?'Tocca o trascina una carta':g.result===null?'Attendi il turno':'';
@@ -52,7 +56,7 @@ export function traditionalTable(s,{escape,active,playingCard,cardHints,cardFace
 export function traditionalLog(s,escape,playingCard){
   const g=s.game,open=['end','settled'].includes(g.phase);
   return '<h2>Al tavolo</h2><div class="trad-log">'+s.players.map((n,i)=>
-    '<p><b>'+escape(n)+'</b> · '+g.scores[i]+' gettoni'+(i===g.dealer?(g.exposed?' · Banco':' · Mazziere'):'')+'</p>'+
+    '<p><b>'+escape(n)+'</b> · '+tableValue(s.fund,g.scores[i])+(s.fund?'':' gettoni')+(i===g.dealer?(g.exposed?' · Banco':' · Mazziere'):'')+'</p>'+
     (g.exposed?'<div>'+(!open?'<i class="pile-back scopa"></i>':'')+g.exposed[i].map(c=>playingCard('scopa',c)).join('')+'</div>':'')).join('')+
-    '<h3>Ultime azioni</h3>'+g.history.map(e=>'<p>'+escape(s.players[e.side])+' · '+escape(e.label)+'</p>').join('')+'</div>';
+    '<h3>Ultime azioni</h3>'+g.history.map(e=>'<p>'+escape(s.players[e.side])+' · '+escape(logLabel(s,e.label))+'</p>').join('')+'</div>';
 }

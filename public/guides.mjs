@@ -13,19 +13,19 @@ export const guides={
     ['Il tallone','Se non puoi giocare, pesca dal mazzo. Nessun riciclo. A mazzo esaurito puoi ancora calare carte, annullare o iniziare una nuova partita.']
   ],
   'sette-mezzo':[
-    ['Il banco gira','Parti con 100 gettoni virtuali. Ogni giocatore tiene il banco una volta. Al termine vince il saldo più alto.'],
-    ['Carta o sto','Punta da 1 a 3 gettoni contro il banco. Solo la prima carta è coperta. Puoi chiedere altre carte oppure fermarti. A 7½ ti fermi automaticamente.'],
+    ['Il banco gira','Parti con un saldo virtuale di 100. Ogni giocatore tiene il banco una volta. Al termine vince il saldo più alto.'],
+    ['Carta o sto','Punta da 1 a 3 contro il banco. Solo la prima carta è coperta. Puoi chiedere altre carte oppure fermarti. A 7½ ti fermi automaticamente.'],
     ['La Matta','Le figure valgono mezzo punto, le altre carte il loro numero. Il Re di denari da solo vale mezzo. Con altre carte sceglie il miglior valore fra mezzo e gli interi da 1 a 7.'],
     ['Il confronto','Il banco gioca per ultimo. Chi supera 7½ perde subito il confronto. A parità vince il banco. Ogni vincita vale la puntata, anche con due carte.']
   ],
   stoppa:[
-    ['I quattro giri','Si gioca in quattro o in tre senza spade. Ognuno riceve tre carte per tre volte, poi una. Ogni giro vale 3 gettoni dei 24 iniziali. Le puntate si aggiungono al premio. Se tutti passano vince il mazziere.'],
+    ['I quattro giri','Si gioca in quattro o in tre senza spade. Ognuno riceve tre carte per tre volte, poi una. Ogni giro vale 3 dei 24 iniziali. Le puntate si aggiungono al premio. Se tutti passano vince il mazziere.'],
     ['La primiera','Conta le carte dello stesso seme. Il 7 vale 21, il 6 vale 18, l’asso 16, dal 2 al 5 aggiungi 10 al numero. Ogni figura vale 10. A parità prevale chi è prima di mano.'],
     ['Punto grosso','Con tutte e dieci le carte vale la miglior combinazione fino a tre carte di un seme. Le puntate raddoppiano e si assegna il piatto rimasto. Il confronto è automatico.'],
-    ['Pugliese · Andria','Vince la somma maggiore. Passare al punto grosso costa 3 gettoni. Quattro Re chiudono con premio pieno. Senza figure o con almeno tre 2 puoi annullare la stoppata. I quartetti si calano insieme, così come gli assi se hai il 2 o sei primo di mano.'],
+    ['Pugliese · Andria','Vince la somma maggiore. Passare al punto grosso costa 3. Quattro Re chiudono con premio pieno. Senza figure o con almeno tre 2 puoi annullare la stoppata. I quartetti si calano insieme, così come gli assi se hai il 2 o sei primo di mano.'],
     ['Classica','Conta prima il numero di carte del seme e poi la somma. Passo gratuito, una carta per volta e nessuna chiusura speciale.'],
     ['Stoppata','Apri da un valore a scelta, poi sali di uno senza vincoli di seme. Dopo il 7 vengono Fante, Cavallo e Re. Dopo il Re o un valore esaurito riapri liberamente. Chi non può rispondere viene saltato.'],
-    ['Chiusura','Chi finisce le carte incassa 3 gettoni per ogni coppia rimasta a ciascun avversario. Vince chi ha più gettoni dopo la stoppata.']
+    ['Chiusura','Chi finisce le carte incassa 3 per ogni coppia rimasta a ciascun avversario. Vince chi ha il saldo più alto dopo la stoppata.']
   ],
   volti:[
     ['Il segreto','Ognuno riceve un personaggio segreto. Scopri quello dell’avversario prima che scopra il tuo. Potreste avere lo stesso volto.'],
@@ -65,14 +65,14 @@ export const guides={
     ['Ultime prese e punti','Esaurito il mazzo, giocate le carte rimaste in mano. L’asso vale 11 punti, il tre 10, il re 4, il cavallo 3 e il fante 2. Gli altri valori valgono zero. Tavolo conta tutti i 120 punti a fine smazzata. Con almeno 61 vinci, sul 60 pari la partita termina in pareggio.']
   ],
   'poker-italiano':[
-    ['Invito e apertura','Ognuno parte con 100 fiches virtuali. Ogni mano comincia con un invito di una fiche e cinque carte personali. In due il mazzo va dal nove all’asso. Ogni posto in più aggiunge un valore più basso. Per aprire basta una coppia di fanti o un punto superiore, oppure quattro carte consecutive dello stesso seme completabili a entrambe le estremità. Se tutti passano, il piatto resta e si ridistribuisce. L’apertura sale alle donne e poi ai re.'],
+    ['Invito e apertura','Ognuno parte con un saldo virtuale di 100. Ogni mano comincia con un invito di 1 e cinque carte personali. In due il mazzo va dal nove all’asso. Ogni posto in più aggiunge un valore più basso. Per aprire basta una coppia di fanti o un punto superiore, oppure quattro carte consecutive dello stesso seme completabili a entrambe le estremità. Se tutti passano, il piatto resta e si ridistribuisce. L’apertura sale alle donne e poi ai re.'],
     ['Accomodo e puntate','Dopo il primo giro, seleziona fino a quattro carte e conferma il cambio. Puoi anche tenere tutte e cinque le carte. Segue un secondo giro di puntate. Il totale del rilancio include quanto hai già messo nel giro.'],
-    ['Punti e vittoria','Allo scontro contano le tue cinque carte. In ordine crescente valgono carta alta, coppia, doppia coppia, tris, scala, full, colore, poker e scala reale. Tra due colori prevale il seme più forte, nell’ordine cuori, quadri, fiori, picche. Tra due scale reali prevale quella più alta, poi decide il seme. Tavolo assegna ciascun piatto ai giocatori che vi hanno contribuito e sono ancora in gioco. Vince la partita chi raccoglie tutte le fiches.']
+    ['Punti e vittoria','Allo scontro contano le tue cinque carte. In ordine crescente valgono carta alta, coppia, doppia coppia, tris, scala, full, colore, poker e scala reale. Tra due colori prevale il seme più forte, nell’ordine cuori, quadri, fiori, picche. Tra due scale reali prevale quella più alta, poi decide il seme. Tavolo assegna ciascun piatto ai giocatori che vi hanno contribuito e sono ancora in gioco. Vince la partita chi raccoglie l’intero saldo del tavolo.']
   ],
   'texas-holdem':[
-    ['Buio e controbuio','Da 2 a 10 giocatori partono con 100 fiches virtuali. I bui sono 1 e 2. Il bottone indica il mazziere e si sposta a ogni mano. Nel testa a testa il mazziere paga il piccolo buio e parla per primo prima del flop.'],
+    ['Buio e controbuio','Da 2 a 10 giocatori partono con un saldo virtuale di 100. I bui sono 1 e 2. Il bottone indica il mazziere e si sposta a ogni mano. Nel testa a testa il mazziere paga il piccolo buio e parla per primo prima del flop.'],
     ['Le cinque carte comuni','Ricevi due carte personali. Dopo il primo giro di puntate si scoprono tre carte sul flop, una sul turn e una sul river. Ogni fase prevede un giro di puntate. Per il tuo punto usa le cinque carte migliori tra le sette disponibili, anche tutte e cinque le comuni.'],
-    ['Azioni e piatti','Con check resti in gioco senza aggiungere fiches. Vedi copre la puntata, rilancia aumenta il totale da raggiungere, lascia abbandona la mano. Puoi impegnare tutte le fiches. Ogni piatto laterale spetta a chi lo ha coperto. Mani della stessa forza dividono il piatto. Chi rimane con tutte le fiches vince la partita.']
+    ['Azioni e piatti','Con check resti in gioco senza puntare altro. Vedi copre la puntata, rilancia aumenta il totale da raggiungere, lascia abbandona la mano. Puoi impegnare tutto il tuo saldo. Ogni piatto laterale spetta a chi lo ha coperto. Mani della stessa forza dividono il piatto. Chi rimane con l’intero saldo del tavolo vince la partita.']
   ],
   chess:[
     ['Obiettivo e turno','Il Bianco apre. Si alterna una mossa a testa. Lo scacco è un attacco al re: puoi allontanare il re, catturare il pezzo che attacca o bloccare la linea, quando possibile. Se nessuna risposta legale elimina lo scacco, è scacco matto e la partita finisce.'],
