@@ -1360,8 +1360,9 @@ function tableProbe(table) {
     },
     start:()=>fx.playTableEffects(effects),
     seatPoint(side) {
-      const r=box(seatEl(side)?.querySelector('.avatar'));
-      return r?{x:r.left+r.width/2,y:r.top+r.height/2}:null;
+      const r=box(seatEl(side)?.querySelector('.avatar'))??box(seatEl(side))??
+        box(find('.club-players>span:nth-child('+(side+1)+')'))??box(find('.game-stat:nth-child('+(side%2+2)+')'));
+      return r?{x:Math.min(innerWidth-32,Math.max(32,r.left+r.width/2)),y:r.top+r.height/2}:null;
     },
     seatColor(side) {
       const avatar=seatEl(side)?.querySelector('.avatar');
@@ -1370,7 +1371,7 @@ function tableProbe(table) {
     // Elements revealed when a flight lands on them.
     reveal:selectors=>()=>selectors.map(selector=>{
       const el=app.querySelector(selector);
-      return el?.closest('.caption-card')??el;
+      return el?.closest('.caption-card,.trick-card')??el;
     })};
 }
 // When the thrown card has landed and when a capture has left the table, for the effects that follow.
@@ -1393,7 +1394,7 @@ function animateCards(next,transition,origins) {
   const center=sized(box(find('.card-center .card-line')));
   const fanBack=(side,index)=>'.seat[data-other="'+side+'"] .seat-cards .pile-back:nth-child('+index+')';
   const centerCard=card=>'.card-center [data-card="'+CSS.escape(String(card))+'"]:not(.under)';
-  const back='<i class="pile-back '+g.id+'"></i>';
+  const back='<i class="pile-back '+(g.id==='tressette'?'scopa':g.id)+'"></i>';
   const fly=(card,options,selectors=[])=>schedule(fx.flight,{scope,back,face:card===null?back:playingCard(g.id,card),...options,arrival:reveal(selectors)});
   const {played,draws}=transition;
   let wait=0, captured=false;
@@ -1402,15 +1403,18 @@ function animateCards(next,transition,origins) {
     const held=mine?origins.hand.get(String(played.card)):null;
     const origin=held?{x:held.left+held.width/2,y:held.top+held.height*.5}:seatPoint(played.side);
     const takes=g.id==='scopa'?played.take??[]:[];
-    // In Briscola the finished trick stays on the felt until the next one opens: its winner rakes it
-    // away, then leads with the other hand.
+    // Leave the completed trick readable until the next lead.
     let lead=0;
-    if(g.id==='briscola'&&g.trick.length===1&&g.previousTrick&&seatPoint(g.previousTrick.winner)) {
-      const winner=g.previousTrick.winner;
-      lead=540;
-      const pile='[data-pile="'+(winner%2)+'"]';
-      schedule(fx.grab,{scope,origin:seatPoint(winner),color:seatColor(winner),gather:200,to:box(find(pile+' .capture-art'))??box(find(pile)),
-        items:g.previousTrick.plays.map(({card})=>({html:playingCard('briscola',card),from:origins.faces.get(String(card)),tilt:Number(tiltOf(card))}))});
+    const previous=g.id==='briscola'?g.previousTrick:g.id==='tressette'?g.previous:null;
+    if(previous&&g.trick.length===1&&seatPoint(previous.winner)){
+      const winner=previous.winner,team=winner%2;
+      const pile='[data-pile="'+team+'"]';
+      const target=box(find(pile+' .capture-art'))??box(find(pile))??box(find('.game-stat:nth-child('+(team+2)+')'));
+      if(target){
+        lead=540;
+        schedule(fx.grab,{scope,origin:seatPoint(winner),color:seatColor(winner),gather:200,to:sized(target,.25),
+          items:(previous.plays??previous.trick).map(({card})=>({html:playingCard(g.id,card),from:origins.faces.get(String(card))}))});
+      }
     }
     const gone=g.id==='scopa'&&(takes.length>0||played.clear||transition.newRound);
     const landingEl=gone?null:find(centerCard(played.card));
@@ -1418,7 +1422,7 @@ function animateCards(next,transition,origins) {
     // A card that takes lands beside what it takes; one that stays lands on its own place.
     const landing=landingEl?restRect(landingEl):beside?{left:beside.left+beside.width*.34,top:beside.top+beside.height*.12,width:beside.width,height:beside.height}:center;
     if(!(mine&&draggedMove)&&origin&&landing?.width) {
-      schedule(fx.throwCard,{scope,origin,to:landing,face,back,flip:!mine,tilt:landingEl?Number(tiltOf(played.card)):8,color,duration:THROW,delay:lead,
+      schedule(fx.throwCard,{scope,origin,to:landing,face,back,flip:!mine,tilt:g.trick?0:landingEl?Number(tiltOf(played.card)):8,color,duration:THROW,delay:lead,
         arrival:reveal(landingEl?[centerCard(played.card)]:[])});
       wait=THROW+lead;
     }
@@ -1442,7 +1446,7 @@ function animateCards(next,transition,origins) {
   // Cards that stay on the table wait for a capture to leave, then glide to their new places.
   for(const el of table.querySelectorAll('.card-center [data-card]')) {
     const from=origins.faces.get(el.dataset.card);
-    if(from)glide(el.closest('.caption-card')??el,from,{delay:captured?wait:120});
+    if(from&&!(played&&el.dataset.card===String(played.card)))glide(el,from,{delay:captured?wait:120});
   }
   const marker=find('.turn-chip');
   if(marker&&origins.turn)glide(marker,origins.turn,{delay:wait,duration:640});
@@ -1471,16 +1475,21 @@ function animateCards(next,transition,origins) {
         const card=transition.hand[i];
         if(card===undefined)continue;
         const selector='.hand [data-hand="'+CSS.escape(String(card))+'"]';
-        deal(card,restRect(find(selector)),true,[selector]);
+        const destination=find(selector);
+        if(g.id==='uno'&&destination){
+          const hand=destination.closest('.hand'),r=destination.getBoundingClientRect(),area=hand.getBoundingClientRect();
+          if(r.right>area.right||r.left<area.left)hand.scrollLeft+=r.right-area.right+6;
+        }
+        deal(card,restRect(destination),true,[selector]);
         continue;
       }
-      const to=box(find(mini))??sized(box(seatEl(side)?.querySelector('.seat-cards')??seatEl(side)),.32);
+      const to=box(find(mini))??sized(box(seatEl(side)?.querySelector('.seat-cards'))??box(seatEl(side)),.32);
       if(served) {
         const publicTrump=g.id==='briscola'&&played&&!g.remaining&&stock&&side===(first+count-1)%count;
         deal(publicTrump?g.trumpCard:null,to,false,masks);
       } else if(i===0&&seatPoint(side)&&to&&stock) {
         const taken=Math.min(draws[side],4);
-        schedule(fx.grab,{scope,origin:seatPoint(side),color:seatColor(side),delay:wait,gather:120,to:{...to,width:stock.width,height:stock.height,left:to.left+to.width/2-stock.width/2,top:to.top+to.height/2-stock.height/2},
+        schedule(fx.grab,{scope,origin:seatPoint(side),color:seatColor(side),delay:wait,gather:120,to:{...to,width:stock.width,height:stock.height,left:Math.max(14,Math.min(innerWidth-stock.width-14,to.left+to.width/2-stock.width/2)),top:to.top+to.height/2-stock.height/2},
           items:Array.from({length:taken},()=>({html:back,from:stock})),
           arrival:reveal(Array.from({length:draws[side]},(_,k)=>fanBack(side,endCount-draws[side]+k+1)))});
       }
@@ -1964,7 +1973,7 @@ function render() {
   fx.syncAnnouncements(code,state,tab);
   updateTitle();
   const again=app.querySelector('.rematch');
-  if(again)app.querySelector('.meld-hand + .club-actions')?.append(again);
+  if(again)app.querySelector('.meld-hand + .club-actions,.table-uno .card-moves,.table-briscola .hand,.trick-table .hand')?.append(again);
   if(state)cardsUI.measure();
   
   if(!state&&!code)filterCatalog();

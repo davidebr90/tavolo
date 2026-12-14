@@ -42,7 +42,8 @@ export function playTressette(state,{card}){
     s.result=Number(s.scores[1]>s.scores[0]);
     return s;
   }
-  return deal({...s,round:s.round+1,first:(s.first+1)%4});
+  // Keep the four public plays visible until the next lead, including across deals.
+  return {...deal({...s,round:s.round+1,first:(s.first+1)%4}),previous:s.previous};
 }
 export function viewTressette(s,i){
   const {hands,...visible}=s;

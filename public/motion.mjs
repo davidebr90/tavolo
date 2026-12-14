@@ -381,7 +381,7 @@ function startFlight({face,back='',from,to,duration=640,flip=false,arrival,scope
   const animation=el.animate([
     {transform:`translate(${x0}px,${y0}px) rotate(${hold?0:-spin}deg) scale(${s0})`,opacity:hold?1:0},
     {transform:`translate(${x0}px,${y0-6}px) rotate(${-spin}deg) scale(${s0*1.05})`,opacity:1,offset:.08},
-    {transform:`translate(${(x0+x1)/2}px,${Math.min(y0,y1)-lift}px) rotate(${spin/2}deg) scale(${(s0+1)/2*1.12})`,offset:.52},
+    {transform:`translate(${(x0+x1)/2}px,${Math.max(Math.min(y0,y1)-lift,Math.hypot(to.width,to.height)*(s0+1)*.28-to.height/2+2)}px) rotate(${spin/2}deg) scale(${(s0+1)/2*1.12})`,offset:.52},
     {transform:`translate(${x1}px,${y1}px) rotate(${rest}deg) scale(${end})`,opacity:1,offset:.9},
     {transform:`translate(${x1}px,${y1}px) rotate(${rest}deg) scale(${end})`,opacity:shrink?0:1}
   ],{duration,delay,easing:'cubic-bezier(.35,.6,.25,1)',fill:'both'});
@@ -484,10 +484,17 @@ export function throwCard({origin,to,face,back='',flip=false,tilt=0,arrival,scop
   const target=center(to), {ux,uy,distance,angle}=aim(origin,target);
   const reach=Math.min(distance*.5,Math.max(90,to.height*1.5));
   const start={x:origin.x-ux*26,y:origin.y-uy*26}, release={x:origin.x+ux*reach,y:origin.y+uy*reach};
+  // Keep the entire rotating face in view even from an edge seat.
+  const radius=Math.hypot(to.width,to.height)/2;
+  for(const [point,pad] of [[start,radius*startScale+14],[release,radius+2]]){
+    point.x=Math.max(pad,Math.min(innerWidth-pad,point.x));
+    point.y=Math.max(pad,Math.min(innerHeight-pad,point.y));
+  }
   const width=Math.max(46,Math.min(112,to.width*1.08));
   const hand=makeHand(width,color), card=cardGhost(to,face,back,flip);
   // The shortest turn from the hand's angle to the resting tilt, plus one full spin.
-  const rest=tilt+Math.round((angle-tilt)/360)*360+(ux>=0?360:-360);
+  const edge=Math.min(target.x,innerWidth-target.x,target.y,innerHeight-target.y)<radius*1.05;
+  const rest=tilt+Math.round((angle-tilt)/360)*360+(edge?0:ux>=0?360:-360);
   const options={duration,delay,fill:'both'};
   const animations=[hand.animate([
     {transform:gripAt(width,start.x,start.y,angle),opacity:0,easing:'cubic-bezier(.3,0,.7,.5)'},
@@ -499,8 +506,8 @@ export function throwCard({origin,to,face,back='',flip=false,tilt=0,arrival,scop
   ],options),card.animate([
     {transform:cardAt(to,start.x,start.y,angle,startScale),opacity:0,easing:'cubic-bezier(.3,0,.7,.5)'},
     {transform:cardAt(to,start.x+ux*14,start.y+uy*14,angle,startScale),opacity:1,offset:.1,easing:'cubic-bezier(.45,0,.85,.55)'},
-    {transform:cardAt(to,release.x,release.y,angle,(startScale+1)/2),opacity:1,offset:.4,easing:'cubic-bezier(.12,.75,.25,1)'},
-    {transform:cardAt(to,target.x,target.y,rest,1.04),opacity:fade?.85:1,offset:.9,easing:'ease-out'},
+    {transform:cardAt(to,release.x,release.y,edge?rest:angle,(startScale+1)/2),opacity:1,offset:.4,easing:'cubic-bezier(.12,.75,.25,1)'},
+    {transform:cardAt(to,target.x,target.y,rest,edge?1:1.04),opacity:fade?.85:1,offset:.9,easing:'ease-out'},
     {transform:cardAt(to,target.x,target.y,rest,fade?.9:1),opacity:fade?0:1}
   ],options)];
   if(flip)animations.push(card.firstElementChild.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(180deg)'}],

@@ -8,8 +8,14 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 // A last-seat join or one consecutive move can describe cards in transit.
 export function cardTransition(prev,next,joining=false) {
   const b=next.game, a=prev?.game, capacity=next.maxPlayers??2;
-  if(!['scopa','briscola','uno'].includes(b.id)||next.closed||next.players.length!==capacity)return null;
+  if(!['scopa','briscola','uno','tressette'].includes(b.id)||next.closed||next.players.length!==capacity)return null;
   if(prev&&(prev.version+1!==next.version||a.id!==b.id))return null;
+  if(b.id==='tressette'){
+    if(!a||prev.players.length!==capacity||a.result!==null||same(a.handCounts,b.handCounts))return null;
+    const played=(b.trick.length?b.trick:b.previous?.trick)?.at(-1);
+    if(!played)return null;
+    return {played,table:[],hand:[],draws:Array(capacity).fill(0),newRound:a.round!==b.round};
+  }
   const opening=!b.last&&(prev?prev.players.length<capacity:joining);
   if(!opening&&(!a||prev.players.length!==capacity||!b.last))return null;
   const newRound=b.id==='scopa'&&a&&a.round!==b.round;

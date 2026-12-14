@@ -239,12 +239,41 @@ html[data-motion=calm] .stack-faces .printed::before,html[data-motion=calm] .sta
 #app .table-briscola .seat .seat-info>.brief-seat{display:none}
 @media(max-width:760px) and (min-height:541px){
   #app .table-briscola .team-zone .pile-inspect>span:last-child{justify-items:center;text-align:center;width:100%}
-  #app .table-briscola[data-seats="4"] .table-seats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding-inline:0}
-  #app .table-briscola[data-seats="4"] .table-seats .seat{min-width:0;width:100%}
-  #app .table-briscola[data-seats="4"] .seat .seat-plate{justify-content:center;text-align:center;padding:3px}
-  #app .table-briscola[data-seats="4"] .seat .seat-info>strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.76rem}
+  #app :is(.table-briscola,.table-uno)[data-seats="4"] .table-seats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding-inline:0}
+  #app :is(.table-briscola,.table-uno)[data-seats="4"] .table-seats .seat{min-width:0;width:100%}
+  #app :is(.table-briscola,.table-uno)[data-seats="4"] .seat .seat-plate{justify-content:center;text-align:center;padding:3px}
+  #app :is(.table-briscola,.table-uno)[data-seats="4"] .seat .seat-info>strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.76rem}
   #app .table-briscola[data-seats="4"] .seat .seat-info>small:not(.brief-seat),
-  #app .table-briscola[data-seats="4"] .seat .avatar{display:none}
-  #app .table-briscola[data-seats="4"] .seat .seat-info>.brief-seat{display:block;font-size:.66rem;line-height:1.35}
+  #app :is(.table-briscola,.table-uno)[data-seats="4"] .seat .avatar{display:none}
+  #app :is(.table-briscola,.table-uno)[data-seats="4"] .seat .seat-info>.brief-seat{display:block;font-size:.66rem;line-height:1.35}
 }
 .club-score .game-stat:only-child{grid-column:1/-1}
+
+/* Reuse the now empty hand or draw controls on the final play. */
+#app .match :is(.table-briscola,.trick-table) .hand:has(>.rematch){display:flex;align-items:center;justify-content:center}
+#app .match .table-uno .card-moves:has(>.rematch){display:flex;justify-content:center}
+#app .match :is(.hand,.card-moves)>.rematch{margin:0;padding:0 6px;max-height:44px;min-width:0;align-items:center;justify-content:center;text-align:center;font-size:.81rem;background:none;border:0}
+#app .match .card-moves>.rematch>span{display:none}
+@media(max-width:600px){#app .match .hand>.rematch>span{display:none}}
+
+@media(max-width:760px) and (min-height:541px){
+  #app .match .table-uno .hand{--hand-rows:2;display:grid;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:max-content;justify-content:safe center}
+  #app .match .table-uno .hand[style*="--dense"] .playing-card{width:var(--dense)}
+  #app .table-uno[data-seats="4"] .seat .seat-info small{font-size:.68rem;line-height:1.35}
+}
+@media(max-width:760px) and (min-height:541px) and (max-height:719px){
+  #app .match .table-uno .hand .playing-card{width:clamp(36px,calc((100svh - 450px)/3),66px);height:auto;aspect-ratio:2/3}
+}
+
+@media(max-width:760px) and (min-height:541px){
+  #app .table-uno[data-seats="4"] .seat .seat-info small:has(.uno-call){font-size:0}
+  #app .table-uno .uno-call{display:inline-block;font-size:.68rem;line-height:1.35}
+  #app .match .table-uno .hand{gap:4px;padding-inline:5px}
+}
+@media(max-width:760px) and (min-height:541px) and (max-height:719px){
+  #app .match .table-uno .hand{padding-block:4px}
+  #app .match .table-uno .card-center{min-height:0;padding:0}
+  #app .match .table-uno .card-center .card-line{min-height:0;padding-block:2px}
+  #app .match .table-uno .card-center .playing-card{width:clamp(48px,calc((100svh - 485px)*.65),66px)}
+  #app .match .table-uno .felt-grid{gap:3px;padding-block:2px}
+}

@@ -212,7 +212,7 @@ export function cardView(app){
     const id=[game,innerWidth,innerHeight,hand.clientWidth,!!app.querySelector('.card-hint')].join(':');
     if(geometry?.id!==id)geometry={id,height:0};
     hand.style.removeProperty('--dense');
-    const card=hand.firstElementChild;
+    const card=hand.querySelector(':scope > :not(.rematch)');
     if(card){
       const style=getComputedStyle(hand);
       const gap=parseFloat(style.columnGap)||0,rowGap=parseFloat(style.rowGap)||0;
@@ -221,6 +221,10 @@ export function cardView(app){
       const rows=hand.matches('.meld-hand')?Math.ceil(14/columns):Number(style.getPropertyValue('--hand-rows'))||1;
       const height=rows*parseFloat(getComputedStyle(card).height)+(rows-1)*rowGap+parseFloat(style.paddingTop)+parseFloat(style.paddingBottom);
       geometry.height=Math.max(geometry.height,height);
+      if(game==='uno'&&rows===2&&hand.childElementCount>columns*rows){
+        const fit=Math.floor((available+gap)/Math.ceil(hand.childElementCount/rows)-gap);
+        hand.style.setProperty('--dense',Math.min(parseFloat(getComputedStyle(card).width),Math.max(40,fit))+'px');
+      }
       // The pot or a collected discard pile can more than double a Burraco hand.
       if(hand.matches('.meld-hand')&&hand.childElementCount>0&&hand.childElementCount<=columns&&rows>1){
         const width=Math.min(96,(available+gap)/hand.childElementCount-gap,(height-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom))*5/7);
@@ -238,6 +242,11 @@ export function cardView(app){
       }
     }
     if(geometry.height)hand.style.setProperty('--reserved',geometry.height+'px');
+    if(game==='uno'){
+      const label=hand.parentElement.querySelector('[data-hand-label]');
+      const count=hand.childElementCount;
+      if(label)label.dataset.handLabel=count+(count===1?' carta in mano':' carte in mano')+(hand.scrollWidth>hand.clientWidth+1?' · Scorri la mano':'');
+    }
     fitStacks();
   }
   window.addEventListener('resize',()=>{hide();measure();});
