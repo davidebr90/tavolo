@@ -3,6 +3,7 @@ import {officeControls,officeHome,currentOffice,registerOffice} from './offices.
 import {salonTable,salonArt,faces,traits} from './salon.mjs';
 import {installTableMenu} from './table-menu.mjs';
 import {commands,roomList,checkpointTime} from './game-menu.mjs';
+import {fundForm,fundInput,fundButton,fundDetails} from './fund.mjs';
 import {soloId,solitaire,bindSolo,setupSolo,soloRects,animateSolo} from './solitaire.mjs';
 import {traditionalGame,traditionalTable,traditionalLog} from './traditional-table.mjs';
 import {clubIds,clubTable} from './club-table.mjs';
@@ -542,7 +543,8 @@ function nameDialog(gameId,{rival}={}) {
     if(gameId==='scopa'&&options?.players===4)options.target=Number(modal.querySelector('#room-target').value);
     const roomName=modal.querySelector('#room-name')?.value;
     const bots=Number(modal.querySelector('#room-bots')?.value??0);
-    const setup=bots?{...options,bots,level:Number(modal.querySelector('#room-level').value)}:options;
+    const fund=fundInput(modal);
+    const setup=bots||fund?{...options,...(bots?{bots,level:Number(modal.querySelector('#room-level').value)}:{}),...(fund?{fund}:{})}:options;
     const office=gameId?await registerOffice(parseChat(name).text.trim()):undefined;
     const next=await api(gameId?'':'/join',gameId?{game:gameId,name,office,options:setup,roomName,format:'basic'}:{name,format:'basic'},room,seat);
     if(!gameId&&next.office)registerOffice(parseChat(name).text.trim(),next.office).catch(()=>{});
@@ -576,6 +578,7 @@ function nameDialog(gameId,{rival}={}) {
     if(rival==='computer'&&select&&counts.includes(4)&&!['scopa','briscola'].includes(gameId))select.value='4';
     modal.querySelector('.room-capacity').insertAdjacentHTML('afterend','<div class="room-rivals"><label>Giocatori al computer <select id="room-bots"></select></label>'+
       '<label id="room-level-field">Livello del computer <select id="room-level"><option value="0">Facile</option><option value="1" selected>Normale</option><option value="2">Difficile</option></select></label><small aria-live="polite"></small></div>');
+    fundForm(modal.querySelector('.room-rivals'));
     const botSelect=modal.querySelector('#room-bots'), levelField=modal.querySelector('#room-level-field'), note=modal.querySelector('.room-rivals small'), submit=modal.querySelector('.form-row .primary');
     const places=()=>Number(select?.value??counts[0]);
     let full=rival==='computer';
@@ -1933,7 +1936,7 @@ function waitingRoom(s,free,disabled,invite) {
   return '<section class="waiting" aria-labelledby="waiting-title">'+
     '<div class="waiting-lights" aria-hidden="true"><i></i><i></i><i></i></div>'+
     '<h2 id="waiting-title">In attesa di giocatori</h2><p role="status">'+s.players.length+' di '+s.maxPlayers+
-    ' posti occupati'+(s.game.id==='scopa'?' · Si gioca a '+s.game.target+' punti':'')+' · Si parte a tavolo completo</p><div class="waiting-tools">'+invite+
+    ' posti occupati'+(s.game.id==='scopa'?' · Si gioca a '+s.game.target+' punti':'')+' · Si parte a tavolo completo</p><div class="waiting-tools">'+fundButton(s)+invite+
     (host&&free>1?'<button class="outline" data-computer="all" '+disabled+'>Completa con '+free+' PC</button>':'')+
     '</div><ol>'+rows+'</ol>'+(pending&&!busy?'<button class="primary" data-action="retry">Riprova</button>':'')+'</section>';
 }
@@ -1985,7 +1988,7 @@ function room() {
     closure+again+'<div class="room-layout'+(dock?' has-dock':'')+(tab==='play'&&!s.spectator&&seatHasTurn(s,s.side)&&!pending?' your-turn':'')+'">'+
     '<div id="tabpanel" role="tabpanel" aria-labelledby="tab-'+tab+'"'+(mobileRoom.matches&&dock?' inert':'')+'>'+(tab==='rules'?rules(g.id,tabChanged):waiting?waitingRoom(s,free,disabled,invite):
     '<div class="match" data-game-id="'+g.id+'"'+(elapsedStyle()?' style="'+elapsedStyle()+'"':'')+'>'+
-    '<div class="banner-row"><div class="banner '+tone+'" role="status"><i></i>'+bannerText(s,tone,wording)+'</div>'+(cards&&capacity>1&&g.id!=='memory'?'<button class="outline quick-info" data-summary aria-haspopup="dialog">Dettagli</button>':'')+(g.id==='chess'?chessStyleButton(s,connected):cards&&g.id!=='memory'?cardTools(g):'')+'</div>'+
+    '<div class="banner-row"><div class="banner '+tone+'" role="status"><i></i>'+bannerText(s,tone,wording)+'</div>'+fundButton(s)+(cards&&capacity>1&&g.id!=='memory'?'<button class="outline quick-info" data-summary aria-haspopup="dialog">Dettagli</button>':'')+(g.id==='chess'?chessStyleButton(s,connected):cards&&g.id!=='memory'?cardTools(g):'')+'</div>'+
     pass+turnNotes(s,acting()).map(note=>'<p class="subnote turn-note" role="status">'+escape(note)+'</p>').join('')+
     (cards?board:around?'<div class="duel"><div class="players top">'+plate(1-s.side)+'</div><div class="duel-board">'+board+'</div><div class="players bottom">'+plate(s.side)+'</div>'+actions+'</div>':
       '<div class="players">'+Array.from({length:capacity},(_,i)=>plate(i)).join('')+'</div>'+board)+
@@ -2516,6 +2519,7 @@ app.addEventListener('click',async e=>{
   if(ignoreClick)return;
   const b=e.target.closest('button');if(!b)return;
   const d=b.dataset;
+  if(d.fund!==undefined&&state?.fund){showModal(fundDetails(state,escape));return;}
   if(mobileRoom.matches&&b.closest('#room-commands')&&d.action!=='room-effects'&&d.action!=='menu-card-hints')setRoomMenu(false,true);
   if(b.matches('.capture-stack .pile-inspect')){
     const preview=b.nextElementSibling;

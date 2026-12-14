@@ -1,3 +1,4 @@
+import {createFund,fundView} from './fund.mjs';
 import {permissions} from './offices.mjs';
 import { start, play, view } from './games.mjs';
 import { coverMemory } from './memory.mjs';
@@ -38,6 +39,7 @@ function settleBots(room) {
 export function create(game,name,token,options,markup,roomName) {
   const createdAt=Date.now();
   const room={game:start(game,options),players:[{name,token,markup}],version:0,receipts:{},roomName,options:options??null,createdAt,updatedAt:createdAt};
+  if(options?.fund!==undefined)room.fund=createFund(options.fund,capacity(room));
   const bots=options?.bots??0, level=options?.level??1;
   if(!Number.isInteger(bots)||bots<0||bots>=capacity(room)||![0,1,2].includes(level))throw Error('Configurazione dei giocatori al computer non valida.');
   if(bots) {
@@ -262,7 +264,7 @@ export function snapshot(room,token) {
     if('playable' in game)game.playable=[];
     if('discards' in game){game.discards=[];game.pile=[];game.pileCount=0;}
   }
-  return {side,maxPlayers,...(room.office?{office:room.office,requestRevision:room.requestRevision??0,...(!watching?{requests:permissions(room,token)}:{})}:{}),...(!watching&&room.players[side].savedAt?{
+  return {side,maxPlayers,...(room.fund?{fund:fundView(room)}:{}),...(room.office?{office:room.office,requestRevision:room.requestRevision??0,...(!watching?{requests:permissions(room,token)}:{})}:{}),...(!watching&&room.players[side].savedAt?{
     savedAt:room.players[side].savedAt,canRestore:!!room.checkpoint&&!room.closed}:{}),...(room.places?{places:room.places}:{}),players:room.players.map(p=>p.name),playerMarkup:room.players.map(p=>p.markup??null),version:room.version,game,chat:room.chat??[],chatVersion:room.chatVersion??0,
     ...(game.id==='chess'?{chessStyle:room.chessStyle??initialChessStyle}:{}),
     roomName:room.roomName??null,createdAt:room.createdAt??null,rematch:room.rematch??[],games:room.games??1,

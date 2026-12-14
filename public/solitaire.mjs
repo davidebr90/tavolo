@@ -93,8 +93,23 @@ export function bindSolo(root,g,active,send,setup){
     if(!g.legal.some(m=>m.card===card&&m.to===to))return false;
     send({card,to});return true;
   }
+  // A swipe may suppress the next synthetic click on mobile. Commit a
+  // short tap at release and discard only its compatibility mouse event.
+  let touch=null;
+  root.addEventListener('pointerdown',e=>{
+    touch=e.pointerType==='touch'&&e.isPrimary?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
+  },true);
+  root.addEventListener('pointerup',e=>{
+    if(touch?.id!==e.pointerId||ignore||Math.hypot(e.clientX-touch.x,e.clientY-touch.y)>=7)return;
+    touch=null;
+    activate(e);
+  });
   root.onclick=e=>{
-    if(ignore||!active())return;
+    if(ignore||e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents)return;
+    activate(e);
+  };
+  function activate(e){
+    if(!active()||e.target.closest('button:disabled'))return;
     const a=e.target.closest('[data-solo-action]')?.dataset.soloAction;
     if(a){if(a==='setup'||a==='new')setup(a==='new');else send({type:a});return;}
     const item=e.target.closest('[data-sol]'),dest=e.target.closest('[data-place]');
@@ -108,7 +123,7 @@ export function bindSolo(root,g,active,send,setup){
     if(c===selected&&c!==null){
       if(!move(c,7+Math.floor(c/g.size)))select(null);
     }else select(c);
-  };
+  }
   board.onpointerdown=e=>{
     const item=e.target.closest('[data-sol]');
     if(!item||!active()||!e.isPrimary||e.button!==0)return;
@@ -126,10 +141,13 @@ export function bindSolo(root,g,active,send,setup){
       select(d.card);
       const layer=d.item.closest('.sol-layer');
       d.nodes=layer?[...layer.parentElement.children].slice(Number(layer.style.getPropertyValue('--i'))):[d.item];
+      const area=board.getBoundingClientRect(),first=d.nodes[0].getBoundingClientRect(),last=d.nodes.at(-1).getBoundingClientRect();
+      d.bounds={left:area.left-first.left+6,right:area.right-first.right-6,top:area.top-first.top+6,bottom:area.bottom-last.bottom-6};
       for(const el of d.nodes)el.classList.add('sol-drag');
       d.item.closest('[data-place]').classList.add('drag-stack');
     }
-    d.dx=e.clientX-d.x;d.dy=e.clientY-d.y;
+    d.dx=Math.max(d.bounds.left,Math.min(d.bounds.right,e.clientX-d.x));
+    d.dy=Math.max(d.bounds.top,Math.min(d.bounds.bottom,e.clientY-d.y));
     if(!d.frame)d.frame=requestAnimationFrame(()=>{
       d.frame=0;
       if(d===drag)for(const el of d.nodes)el.style.transform='translate3d('+d.dx+'px,'+d.dy+'px,0)';
@@ -179,7 +197,7 @@ export function animateSolo(root,old,won){
     const x=from.left-b.left,y=from.top-b.top;
     if(Math.abs(x)+Math.abs(y)<1)return;
     const delay=old?.size?0:i*17;
-    el.animate([{transform:'translate3d('+x+'px,'+y+'px,0) rotate(-4deg)'},{transform:'none'}],
+    el.animate([{transform:'translate3d('+x+'px,'+y+'px,0)'},{transform:'none'}],
       {duration:260,delay,fill:'backwards',easing:'cubic-bezier(.18,.74,.26,1)'});
   });
   if(won)celebrate(root);
@@ -189,18 +207,28 @@ function celebrate(root){
   const area=root.querySelector('.sol-board'),b=area.getBoundingClientRect();
   const sources=[...root.querySelectorAll('.sol-top .sol-face')];
   if(!sources.length)return;
-  const origins=sources.map(el=>el.getBoundingClientRect());
+  const origins=sources.map(el=>el.closest('.sol-slot').getBoundingClientRect());
   for(let i=0;i<32;i++){
     const j=i%sources.length,r=origins[j],el=sources[j].cloneNode(true);
     el.classList.add('sol-bounce');
+    el.setAttribute('aria-hidden','true');
     area.append(el);
     let x=r.left-b.left,y=r.top-b.top,vy=-2-Math.random()*4;
-    const vx=(x>b.width/2?-1:1)*b.width*(.009+Math.random()*.009);
+    el.style.width=r.width+'px';el.style.height=r.height+'px';
+    let vx=(x>b.width/2?-1:1)*b.width*(.009+Math.random()*.009);
     const frames=[];
     for(let k=0;k<=95;k++){
-      frames.push({transform:'translate3d('+x+'px,'+y+'px,0) rotate('+k*vx*.18+'deg)',opacity:Math.min(1,(95-k)/12)});
+      // Keep the entire rotated card within the felt at each bounce.
+      const angle=Math.sin(k*.105+i)*Math.min(18,k*2),rad=Math.abs(angle)*Math.PI/180;
+      const dx=6+Math.sin(rad)*r.height/2,dy=6+Math.sin(rad)*r.width/2;
+      if(x<dx||x>b.width-r.width-dx){
+        vx=x<dx?Math.abs(vx):-Math.abs(vx);
+        x=Math.max(dx,Math.min(x,b.width-r.width-dx));
+      }
+      if(y<dy){y=dy;vy=Math.abs(vy)*.7;}
+      if(y>b.height-r.height-dy){y=b.height-r.height-dy;vy=-Math.abs(vy)*.76;}
+      frames.push({transform:'translate3d('+x+'px,'+y+'px,0) rotate('+angle+'deg)',opacity:Math.min(1,(95-k)/12)});
       x+=vx;vy+=.42;y+=vy;
-      if(y>b.height-r.height){y=b.height-r.height;vy=-Math.abs(vy)*.76;}
     }
     const a=el.animate(frames,{duration:2060,delay:360+i*92});
     a.onfinish=a.oncancel=()=>el.remove();

@@ -18,7 +18,7 @@ body:has(.match>.solo){min-height:100dvh}
 .sol-caption{justify-content:space-between;color:#d1e2d8;font-size:.88rem;padding-inline:5px}
 .sol-caption strong{color:var(--brass-hi);white-space:nowrap}
 #app .solo .sol-board{
-  position:relative;display:grid;grid-template-rows:32% 66%;gap:2%;container-type:size;
+  position:relative;display:grid;grid-template-rows:100%;grid-template-columns:100%;container-type:size;
   border-radius:20px;padding:clamp(6px,1.2cqi,16px);min-width:0;
   background:radial-gradient(ellipse at 50% 0,#267e62,#104838 65%,#06281f);
   box-shadow:inset 0 0 0 1px #d8b87790,inset 0 0 48px #001d1899;overflow:clip
@@ -29,7 +29,9 @@ body:has(.match>.solo){min-height:100dvh}
   display:grid;grid-template-columns:repeat(7,var(--w));align-items:start;gap:var(--gap);
   justify-content:center;min-height:0;grid-template-rows:100%
 }
-.sol-top{align-items:end}
+.sol-top,.sol-columns{grid-area:1/1}
+.sol-top{align-items:end;align-self:start;height:32%}
+.sol-columns{align-self:end;height:66%}
 .solo[data-deck=italiano] :is(.sol-top,.sol-columns){--w:min(calc((100cqi - 6 * var(--gap))/7),18.5cqh);--h:calc(var(--w)*1.65)}
 .sol-golf-info{grid-column:4/8;display:grid;gap:4px;align-self:center;text-align:center;font-size:clamp(.8rem,4cqh,1.6rem);color:var(--brass-hi)}
 .sol-column{position:relative;height:100%;min-width:0}
@@ -39,7 +41,11 @@ body:has(.match>.solo){min-height:100dvh}
   transform:none;transition:none;touch-action:pinch-zoom;color:#fffa;font-size:min(6cqh,6cqi)
 }
 #app .solo :is(.sol-slot,.sol-empty,.sol-stock){background:#021c1755;box-shadow:inset 0 0 0 1px #fffa}
-#app .sol-column .sol-layer{position:absolute;top:calc(var(--i)*min(var(--h)*.28,(100% - var(--h) - 2px)/var(--layers)))}
+@property --sol-pitch{syntax:"<length>";inherits:true;initial-value:16px}
+#app .sol-column .sol-layer{
+  --sol-pitch:min(var(--h)*.28,(66cqh - var(--h) - 2px)/var(--layers));
+  position:absolute;top:calc(var(--i)*var(--sol-pitch))
+}
 .sol-back,.sol-face{
   position:absolute;inset:0;display:block;border-radius:inherit;pointer-events:none;
   box-shadow:0 1px 4px #0007;background-color:#fff;overflow:hidden;container-type:inline-size
@@ -47,6 +53,14 @@ body:has(.match>.solo){min-height:100dvh}
 .sol-face .playing-card{position:absolute;inset:0;width:100%;height:100%;max-width:none;min-width:0;margin:0}
 .sol-face b{position:absolute;background:#fffdf6;inset:0 0 auto 0;line-height:1.2;
   font-size:clamp(11px,19cqi,24px);text-align:center;color:#152021}
+/* A covered card has one continuous paper surface, including under the
+   rounded corners of the next one. Size its index to the exposed band. */
+.sol-layer .sol-face .sol-strip{
+  inset:0;background:#fffdf7;display:block;
+  line-height:var(--sol-pitch);
+  font-size:min(21cqi,23px,var(--sol-pitch)*.75)
+}
+.sol-column:has(.sol-drag) .sol-layer:has(+.sol-drag):not(.sol-drag) .sol-strip{display:none}
 .sol-face.red b{color:#aa2528}
 .printed-ready .printed .sol-index,.sol-face:has(img) .sol-index{display:none}
 .sol-back{--ink:#1a355a;--gilt:#e7c989;border:2px solid #fffaea;background-color:var(--ink);
@@ -87,11 +101,13 @@ body:has(.match>.solo){min-height:100dvh}
   .sol-tools,.sol-caption{gap:4px;font-size:.76rem}
   .sol-tools button{font-size:.78rem;padding-inline:7px}
   .sol-tools span{display:none}
-  .sol-top{align-items:center}
-  #app .solo[data-solo=golf] .sol-column .sol-layer{top:calc(var(--i)*min(var(--h)*1.08,(100% - var(--h) - 2px)/var(--layers)))}
-  .solo[data-solo=golf] .sol-strip{background:#fffef5}
-  #app .solo .sol-board{grid-template-rows:20% 78%}
-  #app .sol-column .sol-layer{top:calc(var(--i)*min(var(--h)*.48,(100% - var(--h) - 2px)/var(--layers)))}
+}
+@container (max-aspect-ratio: 3/4){
+  .sol-top{align-items:center;height:20%}
+  .sol-columns{height:78%}
+  #app .sol-column .sol-layer{--sol-pitch:min(var(--h)*.48,(78cqh - var(--h) - 2px)/var(--layers))}
+  #app .solo[data-solo=golf] .sol-column .sol-layer{--sol-pitch:min(var(--h)*1.08,(78cqh - var(--h) - 2px)/var(--layers))}
+  .solo[data-solo=golf] .sol-strip{display:none}
 }
 @media(max-height:540px) and (min-width:610px){
   .solo{grid-template-columns:minmax(0,1fr) 138px;grid-template-rows:1fr auto;min-height:210px}
