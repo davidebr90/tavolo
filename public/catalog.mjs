@@ -1,4 +1,8 @@
-export const catalog = {
+const entries = {
+  'sette-mezzo':{name:'Sette e mezzo',category:'Carte',color:'peach',players:['Punta','Banco'],seats:[2,3,4,5,6],
+    desc:'Sfida il banco, chiedi carta e fermati prima di sballare.',source:['Sette e mezzo · Regole','https://www.agimeg.it/guida-gratta-e-vinci/sette-e-mezzo/']},
+  stoppa:{name:'Stoppa',category:'Carte',color:'sand',players:['Posto 1','Posto 2'],seats:[4,3],
+    desc:'Rilancia sul punto e chiudi la stoppata. Pugliese o classica.',source:['La Stoppa di Andria','https://it.scribd.com/document/8630302/La-Stoppa']},
   volti:{name:'Volti segreti',category:'Deduzione',color:'mint',players:['Primo','Secondo'],desc:'Fai domande e scopri il volto segreto tra sedici ritratti.'},
   intrecci:{name:'Intrecci',category:'Parole',color:'sand',players:['Primo','Secondo'],desc:'Incrocia le parole e cerca i punti doppi sulla griglia.'},
   tressette:{name:'Tressette',category:'Carte',color:'sand',players:['Posto 1','Posto 2'],seats:[4],
@@ -84,3 +88,14 @@ export const catalog = {
     source:['Federazione Italiana Dama · Regolamento','https://www.fid.it/regolamenti/capo1.htm']
   }
 };
+
+// From trick-taking to betting, then boards with pieces, then the other games.
+const order=[
+  'scopa','briscola','tressette','scala40','burraco','uno','sette-mezzo','stoppa','poker-italiano','texas-holdem','memory',
+  'chess','dama','reversi','go','backgammon','four','nim',
+  'naval','tris','dots','volti','intrecci'
+];
+export const gameRank=id=>Object.hasOwn(entries,id)?order.indexOf(id):order.length;
+export const gameTitle=(id,count,variant)=>id==='scopa'&&count===4?'Scopone scientifico':
+  id==='stoppa'&&variant?'Stoppa · '+(variant==='classica'?'Classica':'Pugliese'):entries[id]?.name??'Partita';
+export const catalog=Object.fromEntries(order.map(id=>[id,entries[id]]));

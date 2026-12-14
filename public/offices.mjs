@@ -1,4 +1,4 @@
-import {catalog} from './catalog.mjs';
+import {gameRank,gameTitle} from './catalog.mjs';
 import {icon} from './icons.mjs';
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
 const key=localStorage.getItem('office-key')||random();
@@ -46,9 +46,9 @@ function content({items,tables}){
   if(!office.joined)return '<button class="primary" data-office="'+selected+'">Entra in ufficio</button>';
   sessionStorage.setItem('office',selected);
   return `${description(office)}<div class="office-members"><div><b>Membri</b> ${office.admin?' · Sei amministratore':''}<p>${esc(office.members.join(' · '))}</p></div>${editButton(office)}<a class="primary" href="/?vista=giochi&ufficio=${selected}">${icon('plus')}Nuova partita</a></div>
-    <h2>Partite aperte · ${tables.length}</h2><div class="office-grid">${tables.map(t=>{
+    <h2>Partite aperte · ${tables.length}</h2><div class="office-grid">${tables.slice().sort((a,b)=>gameRank(a.game)-gameRank(b.game)).map(t=>{
       const playing=own(t.code),waiting=localStorage.getItem(pendingKey(t.code)),free=t.capacity-t.players.length;
-      return `<article><div class="office-meta">${free?'In attesa':'In corso'} · ${t.players.length} / ${t.capacity}</div><h2>${esc(t.game==='scopa'&&t.capacity===4?'Scopone scientifico':catalog[t.game]?.name||'Partita')}</h2><p>${t.title?'<strong>'+esc(t.title)+'</strong><br>':''}${t.players.map((n,i)=>esc(n)+(t.bots[i]?' · PC':'')).join(' / ')}</p>
+      return `<article><div class="office-meta">${free?'In attesa':'In corso'} · ${t.players.length} / ${t.capacity}</div><h2>${esc(gameTitle(t.game,t.capacity,t.variant))}</h2><p>${t.title?'<strong>'+esc(t.title)+'</strong><br>':''}${t.players.map((n,i)=>esc(n)+(t.bots[i]?' · PC':'')).join(' / ')}</p>
       <div class="office-links">${playing?'<a class="primary" href="/?stanza='+t.code+'">Riprendi</a>':(free?'<button class="primary" data-sit="'+t.code+'">Partecipa</button>':'')+'<a class="outline" href="/?stanza='+t.code+'&guarda=1">Guarda</a>'}</div>
       ${playing||free?'':waiting?'<small role="status">Richiesta inviata · In attesa di conferma</small>':t.bots.map((bot,i)=>bot?`<button class="outline" data-replace="${t.code}" data-index="${i}">Chiedi il posto di ${esc(t.players[i])} · ${i+1}</button>`:'').join('')}
       ${t.requests.map(q=>vote(t.code,q,t.players[q.seat],true)).join('')}</article>`;
@@ -148,7 +148,7 @@ export function officeControls({showModal,modal,toast,remember}){
     if(!code)return;
     if(state?.requests?.length&&!state.closed&&state.game.result===null)notices.set(code,state);
     else notices.delete(code);
-    const html=[...notices].map(([id,s])=>s.requests.map(q=>vote(id,q,s.players[q.seat],false,label(s.office)+' · '+catalog[s.game.id].name)).join('')).join('');
+    const html=[...notices].map(([id,s])=>s.requests.map(q=>vote(id,q,s.players[q.seat],false,label(s.office)+' · '+gameTitle(s.game.id,s.maxPlayers,s.game.variant))).join('')).join('');
     if(html!==notifications.innerHTML)notifications.innerHTML=html;
   }};
 }

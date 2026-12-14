@@ -3,6 +3,7 @@ import {officeControls,officeHome,currentOffice,registerOffice} from './offices.
 import {salonTable,salonArt,faces,traits} from './salon.mjs';
 import {installTableMenu} from './table-menu.mjs';
 import {commands,roomList,checkpointTime} from './game-menu.mjs';
+import {traditionalGame,traditionalTable,traditionalLog} from './traditional-table.mjs';
 import {clubIds,clubTable} from './club-table.mjs';
 const selection=new Set(),groups=[];
 function resetGroups(){selection.clear();groups.length=0;}
@@ -11,7 +12,7 @@ import { chessPiece } from './chess-styles.mjs';
 import { chessStyleButton, chessPicker, paintChessStyle } from './chess-picker.mjs';
 import { memoryTable, patchMemoryTable, memoryKeydown } from './memory-table.mjs';
 import { memoryFigures, warmMemoryFigures } from './memory-figures.mjs';
-import { catalog } from './catalog.mjs';
+import { catalog,gameRank,gameTitle } from './catalog.mjs';
 import { savedSeats, roomStatus, roomTransport, watchRoom, chatEntries, unreadChat, lastChessMove, isTeamRoom, tiedLeaders, comparingMemory } from './rooms.mjs';
 import { renderBriscola } from './briscola.mjs';
 import { seatPositions } from './table-layout.mjs';
@@ -300,6 +301,32 @@ function accept(next,{joining=false,reconnect=false}={}) {
   if(oldHand)cardsUI.settle(oldHand);
   if(incoming&&!reconnect&&consecutive)showStrike(incoming);
   cardTiming.landed=cardTiming.cleared=0;
+  if(traditionalGame(next.game.id)&&!reconnect&&tab==='play'&&fx.lively()&&(consecutive||joining)){
+    const table=app.querySelector('.trad'),g=next.game;
+    if(table){
+      const {seatPoint,seatColor,box,find}=tableProbe(table),scope=cardFlightScope();
+      const last=g.last,back='<i class="pile-back scopa"></i>';
+      const from=box(find('.trad-stock i'));
+      const old=previousRoom?.game.hand??[];
+      const deal=joining||!old.length||previousRoom.game.phase==='settled'||previousRoom.game.result!==null;
+      let order=0;
+      for(const el of table.querySelectorAll('.trad-hand [data-card]')){
+        const c=Number(el.dataset.card);
+        if(!deckCache.has(scopaDeck)||!deal&&old.includes(c))continue;
+        const to=restRect(el);
+        if(from&&to?.width)fx.flight({scope,from,to,face:playingCard('scopa',c),back,flip:true,duration:410,delay:order++*55,arrival:()=>[el]});
+      }
+      if(last&&consecutive&&last.cards.length&&!draggedMove){
+        const el=find('.trad-faces [data-card]:last-child');
+        if(el){
+          const to=restRect(el),arrival=()=>[el],face=playingCard('scopa',Number(el.dataset.card));
+          if(g.id==='stoppa')fx.throwCard({scope,origin:seatPoint(last.side),color:seatColor(last.side),to,face,back,arrival});
+          else if(from)fx.flight({scope,from,to,face,back,flip:true,duration:420,arrival});
+        }
+      }
+      if(last&&consecutive)fx.flash(table.querySelectorAll('.trad-seat')[last.side],'fx-sweep',650);
+    }
+  }
   if(cardOrigins)animateCards(next,transition,cardOrigins);
   if(pokerOrigins)animatePoker(previousRoom,next,pokerOrigins);
   if(!reconnect&&consecutive) {
@@ -492,6 +519,7 @@ function nameDialog(gameId,{rival}={}) {
   let room=code??random(12), seat=token??random(32);
   dialogForm(gameId?'Crea partita · '+catalog[gameId].name:'Entra nella partita','Il tuo nickname',gameId?'Crea partita':'Entra',async name=>{
     const options=gameId==='naval'?{size:Number(modal.querySelector('#sea-size').value),ships:Number(modal.querySelector('#ship-count').value)}:modal.querySelector('#room-players')?{players:Number(modal.querySelector('#room-players').value)}:undefined;
+    if(gameId==='stoppa')options.variant=modal.querySelector('#stoppa-variant').value;
     if(gameId==='scopa'&&options?.players===4)options.target=Number(modal.querySelector('#room-target').value);
     const roomName=modal.querySelector('#room-name')?.value;
     const bots=Number(modal.querySelector('#room-bots')?.value??0);
@@ -516,6 +544,14 @@ function nameDialog(gameId,{rival}={}) {
     modal.querySelector('.room-name-label').insertAdjacentHTML('afterend','<div class="room-capacity">'+field+'<small aria-live="polite">'+description(counts[0])+'</small></div>');
     if(gameId==='scopa')modal.querySelector('.room-capacity').insertAdjacentHTML('beforeend',
       '<label hidden id="target-field">Punti per vincere <select id="room-target"><option value="21">21 punti</option><option value="11">11 punti</option></select></label>');
+    if(gameId==='stoppa'){
+      modal.querySelector('.room-capacity').insertAdjacentHTML('beforeend',
+        '<label>Variante <select id="stoppa-variant" aria-describedby="variant-note"><option value="pugliese">Pugliese · Andria</option><option value="classica">Classica</option></select></label><small id="variant-note" aria-live="polite"></small>');
+      const variant=modal.querySelector('#stoppa-variant');
+      variant.onchange=()=>{modal.querySelector('#variant-note').textContent=variant.value==='pugliese'?
+        'Somma più alta, passo finale a pagamento e chiusure speciali.':'Prima il numero di carte del seme, poi la somma. Passo gratuito e nessuna chiusura speciale.';};
+      variant.onchange();
+    }
     const select=modal.querySelector('#room-players');
     // Against the computer a table of four is livelier than a duel, where the game allows it.
     if(rival==='computer'&&select&&counts.includes(4)&&!['scopa','briscola'].includes(gameId))select.value='4';
@@ -581,6 +617,8 @@ function art(id) {
     case 'tris': return scene('tris','<svg viewBox="0 0 96 96" aria-hidden="true"><path class="grid" d="M33 6v84M63 6v84M6 33h84M6 63h84"/><path class="x" pathLength="1" d="M12 12l14 14M26 12 12 26"/><circle class="o" pathLength="1" cx="48" cy="48" r="9"/><path class="x" pathLength="1" d="M70 70l14 14M84 70 70 84"/></svg>');
     case 'burraco': return scene('fan poker','<i>5♣</i><i>6♣</i><i>7♣</i>');
     case 'scala40': return scene('fan poker','<i>Q♣</i><i>Q♦</i><i>Q♠</i>');
+    case 'sette-mezzo':return scene('fan poker','<i>7</i><i>½</i><i>R</i>');
+    case 'stoppa':return scene('fan poker','<i>A</i><i>6</i><i>7</i>');
     case 'tressette':
     case 'scopa': return scene('fan scopa','<i></i><i></i><i></i>');
     case 'briscola': return scene('fan scopa','<i></i><i></i><i></i>');
@@ -606,9 +644,9 @@ function lobby() {
     '<p class="empty-rooms" id="catalog-empty" role="status" hidden>Nessun gioco trovato.</p><div class="cards">'+Object.entries(catalog).map(([id,g],i)=>
     '<article class="card" data-game="'+id+'" style="--i:'+i+'"><div class="art '+g.color+'" aria-hidden="true">'+art(id)+'</div><div class="card-body"><h2>'+g.name+'</h2><p>'+g.desc+'</p><div class="card-actions"><button class="primary" data-create="'+id+'" aria-label="Crea partita · '+g.name+'">'+icon('plus')+'Crea partita</button><button class="outline card-computer" data-create="'+id+'" data-rival="computer" aria-label="Gioca a '+g.name+' contro il computer">'+icon('cpu')+'Computer</button><button class="link" data-info="'+id+'" aria-label="Regole di '+g.name+'">'+icon('book')+'Regole</button></div></div></article>').join('')+'</div></section>';
 }
-const gameFilters={all:'Tutti',board:'Da tavolo',cards:'Carte',quick:'Veloci'};
+const gameFilters={all:'Tutti',cards:'Carte',board:'Con pezzi',quick:'Altri'};
 let gameQuery='',gameFilter='all',attentionOnly=false;
-const gameType=id=>catalog[id].category==='Carte'?'cards':['tris','four','nim','dots'].includes(id)?'quick':'board';
+const gameType=id=>catalog[id].category==='Carte'?'cards':['chess','dama','reversi','go','backgammon','four','nim'].includes(id)?'board':'quick';
 function filterCatalog() {
   const query=gameQuery.trim().toLocaleLowerCase('it');
   let count=0;
@@ -646,7 +684,7 @@ function paintRooms() {
   const focus=document.activeElement?.getAttribute('href');
   seats.sort((a,b)=>{
     const rank=seat=>{const data=seenRooms.get(seat.code);return data?({your:0,other:1,waiting:2,done:3})[roomStatus(data).tone]:4;};
-    return rank(a)-rank(b)||(seenRooms.get(b.code)?.createdAt??0)-(seenRooms.get(a.code)?.createdAt??0)||a.code.localeCompare(b.code);
+    return rank(a)-rank(b)||gameRank(seenRooms.get(a.code)?.game.id)-gameRank(seenRooms.get(b.code)?.game.id)||(seenRooms.get(b.code)?.createdAt??0)-(seenRooms.get(a.code)?.createdAt??0)||a.code.localeCompare(b.code);
   });
   function row({code:key},index) {
     const s=seenRooms.get(key), status=s?roomStatus(s):{tone:'waiting',label:unavailable.has(key)?'Non disponibile':'Connessione…'};
@@ -654,7 +692,7 @@ function paintRooms() {
     const date=Number.isFinite(s?.createdAt)?new Date(s.createdAt):null;
     const created=date&&Number.isFinite(date.getTime())?'<time datetime="'+date.toISOString()+'">'+escape(new Intl.DateTimeFormat('it-IT',{dateStyle:'short',timeStyle:'short'}).format(date))+'</time>':'<span>Data non disponibile</span>';
     const game=s&&catalog[s.game.id];
-    const title=s?.game.id==='scopa'&&s.maxPlayers===4?'Scopone scientifico':game?.name??'Partita';
+    const title=gameTitle(s?.game.id,s?.maxPlayers,s?.game.variant);
     const capacity=s?.maxPlayers??2, free=s?Math.max(0,capacity-s.players.length):0;
     const active=s&&!s.closed&&s.game.result===null;
     const people=s?s.players.map((name,i)=>{
@@ -1218,7 +1256,7 @@ function ensureDeck(deck) {
     return {};
   }).then(cards=>{
     deckCache.set(deck,deckImages(cards));
-    if(game()?.id==='uno'?deck==='uno':['scopa','briscola','tressette'].includes(game()?.id)&&deck===scopaDeck)render();
+    if(game()?.id==='uno'?deck==='uno':['scopa','briscola','tressette','stoppa','sette-mezzo'].includes(game()?.id)&&deck===scopaDeck)render();
   }).finally(()=>loadingDecks.delete(deck));
 }
 app.addEventListener('change',event=>{
@@ -1304,6 +1342,7 @@ function teamZone(g,team,mine) {
 const bankTray=()=>'<div class="bank" data-bank aria-hidden="true"><span class="seat-0">'+chipRack(4,'score')+'</span><span>'+chipRack(5,'sweep')+'</span><span class="seat-1">'+chipRack(4,'score')+'</span><small>Banco</small></div>';
 function playHand(value) {
   if(!acting()||pending)return;
+  if(game().id==='stoppa'){send({choice:String(Number(value)%10+1),card:Number(value)});return;}
   if(['briscola','tressette'].includes(game().id)){send({card:Number(value)});return;}
     if(game().id==='scopa') {
       selectedCard=Number(value);
@@ -1350,7 +1389,7 @@ function tableProbe(table) {
   };
   const seatEl=side=>find('.seat[data-other="'+side+'"]');
   // A compact roster is a legend, not the physical location of the players.
-  const felt=table.matches('.table-scopa,.table-briscola,.trick-table,.table-uno')&&box(find('.table-felt,.club-felt'));
+  const felt=table.matches('.table-scopa,.table-briscola,.trick-table,.table-uno,.trad')&&box(find('.table-felt,.club-felt'));
   const total=state.maxPlayers??2;
   // Measure the complete move before inserting overlays or hiding destination cards.
   const effects=[];
@@ -1575,7 +1614,7 @@ function openPokerBet() {
 // Deck choice and reading aids, shown beside the turn banner.
 function cardTools(g,inMenu=false) {
   if(isPoker(g.id)||clubIds.includes(g.id))return '';
-  const deck=g.id==='scopa'||g.id==='briscola'?'<label class="card-deck-picker">Mazzo <select id="'+(inMenu?'room-card-deck':'scopa-deck')+'">'+
+  const deck=traditionalGame(g.id)||g.id==='scopa'||g.id==='briscola'?'<label class="card-deck-picker">Mazzo <select id="'+(inMenu?'room-card-deck':'scopa-deck')+'">'+
     Object.entries(scopaDecks).map(([id,name])=>'<option value="'+id+'" '+(id===scopaDeck?'selected':'')+'>'+name+'</option>').join('')+'</select></label>':'';
   return '<span class="table-tools">'+deck+'<button class="outline card-help" data-action="'+(inMenu?'menu-card-hints':'card-hints')+'" title="Mostra il nome sotto ogni carta" aria-label="Nomi delle carte" aria-pressed="'+cardHints+'">'+(inMenu?'Nomi delle carte':'Aa')+'</button></span>';
 }
@@ -1823,6 +1862,10 @@ function movePanel(g) {
     '</tbody></table></div><button class="outline move-copy" type="button" data-action="copy-moves">'+icon('copy')+'Copia mosse</button>':empty+'<p class="move-empty">'+hint+'</p>')+'</section>';
 }
 function gameTable(g) {
+  if(traditionalGame(g.id)){
+    ensureDeck(scopaDeck);
+    return traditionalTable(state,{escape,active:acting(),playingCard,cardHints,cardFace});
+  }
   if(['volti','intrecci'].includes(g.id))return salonTable(g,state.side,acting());
   if(clubIds.includes(g.id)){
     if(g.id==='tressette')ensureDeck(scopaDeck);
@@ -1901,7 +1944,7 @@ function room() {
   };
   const waiting=free>0&&!s.closed;
   const board=tab!=='play'||waiting?'':gameTable(g);
-  return '<div id="room-commands" class="room-title phase-header"><div class="room-identity"><div class="room-heading"><span class="room-thumbnail '+meta.color+'" aria-hidden="true"><span>'+art(g.id)+'</span></span><div><h1>'+(g.id==='scopa'&&capacity===4?'Scopone scientifico':meta.name)+'</h1>'+
+  return '<div id="room-commands" class="room-title phase-header"><div class="room-identity"><div class="room-heading"><span class="room-thumbnail '+meta.color+'" aria-hidden="true"><span>'+art(g.id)+'</span></span><div><h1>'+gameTitle(g.id,capacity,g.variant)+'</h1>'+
     '<div class="room-byline">'+(s.office?'Ufficio '+s.office+' · ':'')+(s.roomName?'<strong>'+escape(s.roomName)+'</strong>':'')+'<span>'+s.players.length+' / '+capacity+' giocatori</span>'+
     (s.level!=null&&s.bots?.some(Boolean)?'<span>Computer · livello '+['facile','normale','difficile'][s.level]+'</span>':'')+(s.spectator?'<span class="watching-pill">'+icon('eye')+'Stai guardando</span>':'')+
     (canInvite?'<span>'+free+(free===1?' posto libero':' posti liberi')+'</span>':'')+'</div></div></div>'+(tab==='rules'?invite:'')+'</div>'+
@@ -1998,7 +2041,7 @@ function render() {
   fx.syncAnnouncements(code,state,tab);
   updateTitle();
   const again=app.querySelector('.rematch');
-  if(again)app.querySelector('.meld-hand + .club-actions,.table-uno .card-moves,.table-briscola .hand,.trick-table .hand')?.append(again);
+  if(again)app.querySelector('.meld-hand + .club-actions,.table-uno .card-moves,.table-briscola .hand,.trick-table .hand,.trad-actions')?.append(again);
   if(state)cardsUI.measure();
   
   if(!state&&!code)filterCatalog();
@@ -2335,7 +2378,7 @@ window.addEventListener('pointerup',event=>{
     // After a winning drag Chromium may omit the next synthesized click.
     // Commit short touches once, leaving long presses to the card inspector.
     if(event.pointerType==='touch'&&d.source.matches('[data-hand]:enabled')&&
-       d.source.closest('.table-briscola,.trick-table,.table-uno')&&d.source.isConnected&&
+       d.source.closest('.table-briscola,.trick-table,.table-uno,.trad')&&d.source.isConnected&&
        event.timeStamp-d.started<340&&Math.hypot(event.clientX-d.startX,event.clientY-d.startY)<9&&acting()){
       d.source.addEventListener('touchend',e=>e.preventDefault(),{once:true,passive:false});
       playHand(d.source.dataset.hand);
@@ -2446,6 +2489,10 @@ app.addEventListener('click',async e=>{
     const preview=b.nextElementSibling;
     showModal('<h2>'+preview.querySelector('strong').innerHTML+'</h2><div class="capture-gallery">'+preview.querySelector('div').innerHTML+'</div>');
     return;
+  }
+  if(d.trad!==undefined){if(acting())send({choice:d.trad});return;}
+  if((d.tradLog!==undefined||d.summary!==undefined)&&traditionalGame(game()?.id)){
+    showModal(traditionalLog(state,escape,playingCard));return;
   }
   if(d.summary!==undefined){
     const labels=[...app.querySelectorAll('.match :is(.seat-info,.stock,.pile-inspect,.score-label,.scopa-progress,.club-players>span,.club-score,.poker-pot,.poker-event,.direction)')];

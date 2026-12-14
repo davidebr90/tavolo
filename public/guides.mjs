@@ -1,6 +1,21 @@
 // Rule cards for the Regole tab. Each section is [title, text or list, kind].
 // kind 'warn' marks penalties and special cases, 'tip' marks strategy advice.
 export const guides={
+  'sette-mezzo':[
+    ['Il banco gira','Parti con 100 gettoni virtuali. Ogni giocatore tiene il banco una volta. Al termine vince il saldo più alto.'],
+    ['Carta o sto','Punta da 1 a 3 gettoni contro il banco. Solo la prima carta è coperta. Puoi chiedere altre carte oppure fermarti. A 7½ ti fermi automaticamente.'],
+    ['La Matta','Le figure valgono mezzo punto, le altre carte il loro numero. Il Re di denari da solo vale mezzo. Con altre carte sceglie il miglior valore fra mezzo e gli interi da 1 a 7.'],
+    ['Il confronto','Il banco gioca per ultimo. Chi supera 7½ perde subito il confronto. A parità vince il banco. Ogni vincita vale la puntata, anche con due carte.']
+  ],
+  stoppa:[
+    ['I quattro giri','Si gioca in quattro o in tre senza spade. Ognuno riceve tre carte per tre volte, poi una. Ogni giro vale 3 gettoni dei 24 iniziali. Le puntate si aggiungono al premio. Se tutti passano vince il mazziere.'],
+    ['La primiera','Conta le carte dello stesso seme. Il 7 vale 21, il 6 vale 18, l’asso 16, dal 2 al 5 aggiungi 10 al numero. Ogni figura vale 10. A parità prevale chi è prima di mano.'],
+    ['Punto grosso','Con tutte e dieci le carte vale la miglior combinazione fino a tre carte di un seme. Le puntate raddoppiano e si assegna il piatto rimasto. Il confronto è automatico.'],
+    ['Pugliese · Andria','Vince la somma maggiore. Passare al punto grosso costa 3 gettoni. Quattro Re chiudono con premio pieno. Senza figure o con almeno tre 2 puoi annullare la stoppata. I quartetti si calano insieme, così come gli assi se hai il 2 o sei primo di mano.'],
+    ['Classica','Conta prima il numero di carte del seme e poi la somma. Passo gratuito, una carta per volta e nessuna chiusura speciale.'],
+    ['Stoppata','Apri da un valore a scelta, poi sali di uno senza vincoli di seme. Dopo il 7 vengono Fante, Cavallo e Re. Dopo il Re o un valore esaurito riapri liberamente. Chi non può rispondere viene saltato.'],
+    ['Chiusura','Chi finisce le carte incassa 3 gettoni per ogni coppia rimasta a ciascun avversario. Vince chi ha più gettoni dopo la stoppata.']
+  ],
   volti:[
     ['Il segreto','Ognuno riceve un personaggio segreto. Scopri quello dell’avversario prima che scopra il tuo. Potreste avere lo stesso volto.'],
     ['Un indizio per turno','Scegli una domanda. La risposta è automatica e i volti incompatibili si oscurano. In Indizi trovi anche le domande dell’avversario.'],

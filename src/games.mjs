@@ -1,3 +1,4 @@
+import {traditional,startTraditional,playTraditional,viewTraditional} from './traditional.mjs';
 import {salonIds,startSalon,playSalon,viewSalon} from './salon.mjs';
 import {startTressette,playTressette,viewTressette} from './tressette.mjs';
 import {rummyIds,startRummy,playRummy,viewRummy} from './rummy.mjs';
@@ -9,7 +10,7 @@ import { pokerIds, startPoker, playPoker, viewPoker } from './poker.mjs';
 import { strategyIds, strategyStart, strategyPlay, strategyView } from './strategy.mjs';
 
 const cards=['scopa','uno'];
-export const games=['tressette',...rummyIds,'chess','naval','four','reversi','tris','dama',...cards,'briscola',...pokerIds,...strategyIds,'memory',...salonIds];
+export const games=['tressette',...rummyIds,'chess','naval','four','reversi','tris','dama',...cards,'briscola',...pokerIds,...strategyIds,'memory',...salonIds,...traditional];
 const grid=(n)=>Array(n).fill(0);
 const adjacent=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
 const diagonals=adjacent.filter(([r,c])=>r&&c);
@@ -40,6 +41,7 @@ export function fleet(size=10,fleetLengths=lengths) {
 }
 export function start(id,options={}) {
   if(!games.includes(id)) throw new Error('Gioco non disponibile.');
+  if(traditional.includes(id))return startTraditional(id,options);
   if(salonIds.includes(id))return startSalon(id);
   if(id==='chess') return chessStart();
   if(id==='memory') return startMemory(options);
@@ -144,6 +146,7 @@ export function play(s,action,side=s.turn) {
   if(s.result!==null || !action || typeof action!=='object') invalid();
   if(s.id==='naval') return navalPlay(s,action,side);
   if(side!==s.turn) throw new Error('Aspetta il tuo turno.');
+  if(traditional.includes(s.id))return playTraditional(s,action);
   if(salonIds.includes(s.id))return playSalon(s,action);
   if(s.id==='chess') return chessPlay(s,action);
   if(s.id==='memory') return playMemory(s,action);
@@ -202,6 +205,7 @@ export function play(s,action,side=s.turn) {
   return next;
 }
 export function view(s,side) {
+  if(traditional.includes(s.id))return viewTraditional(s,side);
   if(salonIds.includes(s.id))return viewSalon(s,side);
   if(s.id==='memory') return viewMemory(s);
   if(s.id==='tressette')return viewTressette(s,side);

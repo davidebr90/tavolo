@@ -13,7 +13,7 @@ export function record(index,table){
 }
 export function summary(code,r){
   const active=!r.closed&&r.game.result===null;
-  return {code,office:r.office,game:r.game.id,title:r.roomName,active,createdAt:r.createdAt,updatedAt:r.updatedAt,
+  return {code,office:r.office,game:r.game.id,...(r.game.variant?{variant:r.game.variant}:{}),title:r.roomName,active,createdAt:r.createdAt,updatedAt:r.updatedAt,
     revision:r.indexRevision,players:r.players.map(p=>p.name),bots:r.players.map(p=>!!p.bot),
     capacity:r.game.playerCount??r.game.hands?.length??2,
     requests:active?pending(r).map(({name,id,seat,time})=>({id,name,seat,time})):[]};

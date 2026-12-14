@@ -248,6 +248,7 @@ export function snapshot(room,token) {
   if(room.players.length<maxPlayers&&Array.isArray(game.hand)) {
     // A seat sees the intact pack until the last player joins.
     game.awaitingDeal=true;
+    if('mine' in game)game.mine=null;
     if('remaining' in game)game.remaining+=game.handCounts.reduce((a,b)=>a+b,0)+(game.table?.length??(game.id==='uno'?1:0));
     if('table' in game)game.table=[];
     if('top' in game){game.top='';game.color='';}

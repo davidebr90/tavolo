@@ -241,7 +241,7 @@ export function cardView(app){
         hand.style.setProperty('--dense',Math.max(28,Math.floor(best))+'px');
       }
     }
-    if(['uno','briscola','tressette'].includes(game)){
+    if(['uno','briscola','tressette','stoppa'].includes(game)){
       hand.classList.toggle('free-drag',hand.scrollWidth<=hand.clientWidth+1);
     }
     if(geometry.height)hand.style.setProperty('--reserved',geometry.height+'px');
