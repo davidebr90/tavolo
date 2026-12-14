@@ -129,6 +129,66 @@ test('Complete Scala 40 and Burraco deals and Scopa with chat, sampled during mo
     }
     await report(p,[game,width,states.length,peak,count].join(' '));
   }
+  // A real click exercises the throw and capture, including the temporary hand graphic.
+  await Promise.all([[1440,724],[390,844],[320,568],[1440,900]].map(async ([w,h])=>{
+    const token=id(),room=create('scopa','Anna',token,{players:2});
+    join(room,'Luca',id());
+    const s=room.game;s.turn=0;
+    s.table=[0,1,2,3];s.hands[0]=[10,12,16];
+    const p=await open(room,token,w,h);
+    await p.route('**/moves',async route=>{await new Promise(r=>setTimeout(r,210));return route.continue()});
+    const card=p.locator('.hand [data-hand="10"]');
+    await card.hover();await p.waitForTimeout(300);
+    await p.evaluate(()=>{
+      window.framesLog=[];
+      function measure(){
+        const info=['.match','.banner-row','.table-rail','.table-felt','.felt-grid','.card-center .card-line','.hand'].flatMap(sel=>{
+          const b=document.querySelector(sel).getBoundingClientRect();return [b.top,b.width,b.height].map(Math.round)
+        });
+        info.push(document.documentElement.scrollHeight,document.documentElement.clientWidth,document.querySelectorAll('.fx-card').length);
+        const last=window.framesLog.at(-1);
+        if(!last||info.some((n,i)=>n!==last[i]))window.framesLog.push(info);
+        requestAnimationFrame(measure);
+      }measure();
+    });
+    await card.click();
+    await p.waitForFunction(()=>window.framesLog.some(frame=>frame.at(-1)>0));
+    await p.waitForFunction(()=>!document.querySelector('.fx-card,.fx-hand'));
+    const log=await p.evaluate(()=>window.framesLog);
+    assert.ok(log.every(frame=>frame.at(-3)===h&&frame.at(-2)===w),'Flight changed viewport '+w+'x'+h);
+    for(const frame of log)assert.deepEqual(frame.slice(0,12),log[0].slice(0,12),'Layout shift while throwing a card');
+    await p.close();
+  }));
+  {
+    const {start,token}=gameRun('burraco',7);
+    start.game.melds=[[37,89,105],[39,52,26],[5,6,7,8,40,10],[45,97,1],[23,49,101]].map((cards,i)=>({cards,owner:i<2?0:1}));
+    start.game.discard=[];
+    const p=await open(start,token,1440,724);
+    await p.waitForSelector('html.printed-ready');
+    const card=p.locator('.meld-stack.team-1 .printed').nth(3);
+    const b=await card.boundingBox();
+    await p.mouse.move(b.x+12,b.y+7);
+    await p.waitForSelector('#card-glass:not([hidden])');
+    await p.waitForTimeout(230);
+    const enlarged=await p.locator('#card-glass').boundingBox();
+    assert.ok(enlarged.width>b.width);
+    assert.equal(await card.evaluate(el=>getComputedStyle(el).opacity),'0');
+    const focused=await card.evaluate(el=>({
+      shift:new DOMMatrix(getComputedStyle(el.nextElementSibling,'::before').transform).m42,
+      step:parseFloat(getComputedStyle(el).getPropertyValue('--step')),
+      shade:Number(getComputedStyle(el.closest('.match'),'::after').opacity),
+      drawing:getComputedStyle(el.previousElementSibling,'::before').backgroundImage
+    }));
+    assert.equal(focused.shift,-focused.step);
+    assert.ok(focused.shade>.35);
+    assert.equal(focused.drawing,'none');
+    await p.mouse.move(1,1);
+    await p.waitForTimeout(260);
+    assert.equal(await card.evaluate(el=>getComputedStyle(el).opacity),'1');
+    assert.deepEqual(await card.boundingBox(),b);
+    assert.equal(await p.locator('.card-lift:visible').count(),0);
+    await p.close();
+  }
   const token=id(),room=create('scopa','Anna',token,{players:2});
   join(room,'Luca',id());
   room.game.table=Array.from({length:6},(_,i)=>i);

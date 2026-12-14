@@ -1400,7 +1400,7 @@ function animateCards(next,transition,origins) {
   if(played) {
     const mine=played.side===next.side&&!next.spectator, face=playingCard(g.id,played.card), color=seatColor(played.side);
     const held=mine?origins.hand.get(String(played.card)):null;
-    const origin=held?{x:held.left+held.width/2,y:held.top+held.height*.7}:seatPoint(played.side);
+    const origin=held?{x:held.left+held.width/2,y:held.top+held.height*.5}:seatPoint(played.side);
     const takes=g.id==='scopa'?played.take??[]:[];
     // In Briscola the finished trick stays on the felt until the next one opens: its winner rakes it
     // away, then leads with the other hand.

@@ -250,7 +250,7 @@ body.in-room:has(.match :is(.table-scopa,.table-uno,.club,.poker-table)){
     #app .match>.duel{
       --board-size:var(--play-space,60svh);
       --duel-board:min(calc(100cqi - 185px),var(--board-size));
-      grid-template-columns:minmax(140px,230px) minmax(0,var(--duel-board)) minmax(0,230px);
+      grid-template-columns:minmax(140px,230px) var(--duel-board) minmax(0,230px);
       grid-template-areas:"top board ." ". board ." "bottom board ."
     }
     #app .duel>.match-actions{grid-column:1;grid-row:2;align-self:center;justify-content:center;margin:0}
@@ -272,7 +272,7 @@ body.in-room:has(.match :is(.table-scopa,.table-uno,.club,.poker-table)){
   .in-room .memory-grid{width:min(100%,calc((100dvh - 203px)*1.5))}
 }
 @media(min-width:610px) and (max-width:960px) and (max-height:540px){
-  .in-room .match .navy-setup.fleet-layout{--sea-width:min(100%,calc(100svh - 146px))}
+  .in-room .match .navy-setup.fleet-layout{--sea-width:min(100%,calc(100svh - 150px))}
   .in-room .match[data-game-id=naval]:has(.fleet-layout){gap:0 10px}
   .in-room .match .fleet-help{margin:0}
   .in-room .match .fleet-command p{margin-block:2px}
@@ -281,4 +281,53 @@ body.in-room:has(.match :is(.table-scopa,.table-uno,.club,.poker-table)){
   #app .duel .bg-board .cell{aspect-ratio:1/4.5}
   #app .duel .nim-row{min-height:clamp(64px,14svh,116px);align-items:center}
   #app .duel .nim-row .cell{height:clamp(42px,10svh,80px)}
+}
+
+/* Space below the actual controls, including portrait and landscape layouts. */
+@media(min-width:761px) and (min-height:541px){
+  @container match (min-width:700px){
+    #app .salon{--grid:min(calc(100cqi - 320px),var(--play-space));max-width:none;grid-template-columns:var(--grid) minmax(230px,300px);justify-content:center;grid-template-rows:1fr auto 1fr;gap:12px 18px}
+    #app .salon:has(.faces){--grid:min(calc(100cqi - 320px),calc((var(--play-space) - 78px)*1.05))}
+    #app .salon :is(.faces,.cross){grid-area:1/1/4/2;width:100%}
+    #app .salon-line{align-self:end}
+    #app .salon :is(.salon-row,.word-list){align-self:start}
+    #app .cross{font-size:clamp(16px,2.1cqi,32px)}
+    #app .memory-grid{width:min(100%,calc((100svh - 128px - 3.8vw)*1.5))}
+  }
+  #app .match .navy-setup .sea-chart{max-width:min(100%,calc(var(--play-space) - 64px))}
+  #app .match .naval-combat .sea-chart{max-width:min(100%,calc(var(--play-space) - 74px))}
+}
+@media(max-width:760px) and (min-height:541px){
+  .in-room #app:has(.room-layout){padding-inline:max(2px,env(safe-area-inset-left)) max(2px,env(safe-area-inset-right))}
+  .in-room #app .match{padding-inline:3px}
+  .in-room #app .match:has(.duel,.salon,.naval-combat){min-height:calc(100dvh - var(--room-bar-height,46px) - 16px)}
+  #app .match>.duel{--board-size:min(100cqi,calc(var(--play-space) - 106px));align-content:center;flex:1}
+  #app .duel :is(.board.tris,.dots-board){width:min(100%,var(--board-size))}
+  #app .duel>.players{align-self:start}
+  #app .duel .player{min-height:clamp(44px,8svh,78px)}
+  #app .duel .player .avatar{width:clamp(26px,4.7svh,42px);height:auto;aspect-ratio:1}
+  #app .duel .player strong{font-size:clamp(.8rem,2svh,1rem)}
+  #app .duel .player small{font-size:.77rem}
+  #app .match .salon{width:100%;max-width:none;min-height:var(--play-space);align-content:space-evenly}
+  #app .salon .faces{width:min(100%,calc((var(--play-space) - 176px)*1.05))}
+  #app .salon .cross{width:min(100%,calc(var(--play-space) - 156px));font-size:clamp(16px,5cqi,30px)}
+  #app .salon :is(.salon-row,.word-list) button{min-height:clamp(44px,7svh,68px)}
+  #app .match .memory-table{padding-inline:3px}
+  #app .match .navy-setup{--sea-width:min(100%,calc(var(--play-space) - 220px))}
+  #app .match .naval-combat{--sea-width:min(100%,calc(var(--play-space) - 135px))}
+  #app .match .fleet-actions button{min-height:clamp(44px,7svh,66px)}
+  #app .duel .bg-board .cell{aspect-ratio:auto;height:clamp(65px,calc((var(--play-space) - 230px)/2),300px)}
+  #app .duel .nim-row{min-height:clamp(52px,calc((var(--play-space) - 136px)/4),155px)}
+  #app .duel .nim-row .cell{height:clamp(38px,calc((var(--play-space) - 230px)/4),123px)}
+}
+@media(min-width:610px) and (max-width:960px) and (max-height:540px){
+  #app .match>.duel{--board-size:min(100%,calc(var(--play-space) + 3px))}
+  #app .memory-grid{width:min(100%,calc((100svh - 126px)*1.5))}
+  #app .match .fleet-help{font-size:.74rem;line-height:1.16}
+  #app .duel .board.four{width:min(100%,calc(var(--play-space)*1.14))}
+  #app .duel .nim-row{min-height:calc((var(--play-space) - 18px)/4)}
+  #app .duel .bg-board .cell{height:calc((var(--play-space) - 30px)/2);aspect-ratio:auto}
+  #app .salon{max-width:none;grid-template-columns:1.25fr 1fr}
+  #app .salon .cross{width:min(100%,var(--play-space));font-size:clamp(15px,5.6svh,26px);line-height:1}
+  #app .salon .faces{width:min(100%,calc((var(--play-space) - 75px)*1.05))}
 }

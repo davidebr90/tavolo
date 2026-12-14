@@ -315,11 +315,12 @@ export function playTableEffects(effects) {
   try {for(const start of effects)start();}
   finally {batchScroll=null;}
 }
-// The absolute layer shares document coordinates with the original flight paths.
+// The flight layer uses the same viewport coordinates as getBoundingClientRect.
 function appendMotion(el){
   (document.getElementById?.('table-motion')??document.body).append(el);
 }
 function pin(el,scroll=batchScroll) {
+  if(document.getElementById?.('table-motion'))return el;
   el.style.left=(scroll?.[0]??(globalThis.scrollX||0))+'px';
   el.style.top=(scroll?.[1]??(globalThis.scrollY||0))+'px';
   return el;

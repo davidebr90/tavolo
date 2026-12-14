@@ -35,7 +35,7 @@ test('Twelve actions per card game at desktop and phone widths',{
       const r=store.read(code),s=r.game;
       for(const [width,height] of [[1366,768],[320,568]]){
         await page.setViewportSize({width,height});
-        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))));
+        await page.evaluate(async()=>{await document.fonts.ready;for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);});
         const check=await page.evaluate(()=>{
           const rect=el=>{const b=el.getBoundingClientRect();return [b.x,b.y,b.width,b.height].map(Math.round);};
           const table=document.querySelector('.club-felt,.table-rail,.memory-grid');

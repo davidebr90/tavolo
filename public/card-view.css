@@ -46,7 +46,7 @@
 }
 
 #app .match .table-scopa .card-center [data-scroll-key="felt"]{flex-wrap:wrap;gap:clamp(4px,.65vw,10px);overflow:visible;justify-content:center;align-content:center;scroll-snap-type:none}
-#app .match .table-scopa [data-scroll-key="felt"][style*="--fit"] .playing-card{height:var(--fit);min-height:0}
+#app .match .table-scopa .card-center [data-scroll-key="felt"][style*="--fit"] .playing-card{height:var(--fit);min-height:0}
 #app .match .table-scopa [data-scroll-key="felt"] .caption-card{max-width:var(--label-width);min-width:0;grid-template-columns:minmax(0,1fr)}
 #app .match .table-scopa [data-scroll-key="felt"] small{overflow-wrap:anywhere}
 #app .match .meld-hand .french-card{--card-w:var(--dense,var(--face-width))}
@@ -82,3 +82,86 @@
   #app .meld-rack .meld-stack{gap:2px}
   .stack-label{font-size:10px;line-height:14px;padding:0 3px}
 }
+
+/* Keep pointer targets stationary while the faces below the lifted card close the gap. */
+.match:has(.hand)::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#020b09;opacity:0;pointer-events:none;z-index:31;transition:opacity 170ms ease}
+.match:has(.lift-origin)::after{opacity:.48;transition-delay:0ms}
+.card-lift{box-shadow:0 12px 26px #0007,0 2px 6px #0005}
+.stack-faces .printed{isolation:isolate;box-shadow:none;background-size:0 0;background-color:transparent;overflow:visible}
+.stack-faces .printed::before{content:"";position:absolute;inset:0;border-radius:inherit;background:ivory;box-shadow:0 1px 5px #031f19a6;pointer-events:none;z-index:-1}
+.stack-faces .printed:last-child::before,
+.stack-faces .printed:has(+.lift-away:last-child)::before{background-image:inherit;background-size:100% 100%}
+.printed-ready .stack-faces .printed:has(+.lift-away:last-child) .index{display:none}
+.stack-faces .printed::before,.stack-faces .printed .index{transition:transform 155ms cubic-bezier(.22,.68,.28,1)}
+.stack-faces:has(.lift-away) .printed::before,.stack-faces:has(.lift-away) .printed .index{transform:translateX(var(--reveal))}
+.stack-faces:has(.lift-away) .lift-away~.printed::before,.stack-faces:has(.lift-away) .lift-away~.printed .index{transform:translate(var(--reveal),calc(-1 * var(--step)))}
+html[data-motion=calm] :is(.match,.stack-faces .printed)::after,
+html[data-motion=calm] .stack-faces .printed::before,html[data-motion=calm] .stack-faces .index{transition:none}
+
+/* Allocate space to the playable faces, keeping room for the largest normal deal. */
+@media(min-width:961px) and (min-height:681px){
+  #app .club .meld-hand{--face-width:clamp(44px,min(11.5svh,calc((min(100cqi,1480px) - 102px)/14)),98px)}
+  #app .trick-table .hand .playing-card{height:min(22svh,14cqi,215px)}
+  #app .trick-table .card-center .playing-card{height:min(26svh,27cqi,255px)}
+  #app .table-scopa:not(.club) .hand .playing-card{height:min(23svh,18cqi,250px)}
+  #app .table-scopa:not(.club) .card-center .playing-card{height:min(19svh,13cqi,221px)}
+  #app .table-uno .hand .playing-card{width:min(14.5svh,11cqi,148px)}
+  #app .table-uno .card-center .playing-card{width:min(15svh,12cqi,154px)}
+  #app .poker-table .hand .french-card{--card-w:min(14.4svh,15cqi,130px)}
+}
+@media(max-width:760px) and (min-height:650px){
+  #app .match .table-scopa:not(.club) .hand .playing-card{height:min(22svh,calc((100cqi - 40px)*.54),210px)}
+  #app .match .table-scopa:not(.club) .card-center .playing-card{height:min(19svh,32cqi,172px)}
+  #app .match .table-uno .card-center .playing-card{width:min(14svh,32cqi,142px)}
+  #app .match .poker-table .hand .french-card{--card-w:min(11svh,calc((100cqi - 50px)/5),90px)}
+  #app .match .table-texas-holdem .hand .french-card{--card-w:min(14svh,31cqi,120px)}
+  #app .match .community .french-card{--card-w:min(10svh,calc((100cqi - 68px)/5),80px)}
+  #app .trick-table .card-center .playing-card{height:min(22svh,32cqi)}
+}
+@media(max-width:760px) and (min-height:720px){
+  #app .match :is(.table-uno,.trick-table) .hand{
+    --hand-rows:2;display:grid;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:max-content;justify-content:safe center
+  }
+  #app .match .trick-table .hand .playing-card{height:min(16svh,calc((100cqi - 40px)*.32))}
+  #app .match .table-uno .hand .playing-card{width:min(11svh,calc((100svh - 544px)/3),calc((100cqi - 38px)/4));height:auto;aspect-ratio:2/3}
+}
+@media(min-width:610px) and (max-width:960px) and (max-height:540px){
+  #app .match .card-player .hand .playing-card{height:min(28svh,calc((36vw - 42px)*.53));width:auto}
+  #app .match .table-uno .hand .playing-card{width:min(23svh,10vw);height:auto}
+  #app .match .poker-table .hand .french-card{--card-w:min(17svh,calc((36vw - 45px)/5))}
+  #app .match .table-texas-holdem .hand .french-card{--card-w:min(22svh,11vw)}
+}
+
+/* Scopa portrait: one deal strip, two equal score panels and a free playing area. */
+@media(max-width:760px) and (min-height:541px){
+  #app .match .table-scopa[data-deck]:not(.table-briscola) .felt-grid{
+    --strip:clamp(34px,6svh,54px);
+    position:relative;align-self:stretch;margin-block:clamp(6px,2svh,22px);grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-areas:"stock stock" "away home" "center center";
+    grid-template-rows:var(--strip) auto minmax(0,1fr);gap:clamp(4px,1svh,10px) 6px;
+    padding:6px clamp(6px,2.4vw,16px);align-items:stretch;
+  }
+  #app .table-scopa[data-deck]:not(.table-briscola) .felt-side{display:contents}
+  #app .table-scopa[data-deck]:not(.table-briscola) .stock{grid-area:stock;position:static;width:auto;height:auto;opacity:1;overflow:visible;justify-self:start;display:flex;align-items:center;gap:8px;min-height:0;padding-left:6px}
+  #app .table-scopa[data-deck]:not(.table-briscola) .stock .pile-back{display:block;width:clamp(16px,3svh,26px)}
+  #app .table-scopa[data-deck]:not(.table-briscola) .stock span{display:flex;gap:4px;align-items:center;font-size:.78rem}
+  #app .table-scopa[data-deck]:not(.table-briscola) .card-center{position:static;grid-area:center;padding:0;border:0;display:grid;align-items:center;grid-template-columns:minmax(0,1fr)}
+  #app .table-scopa[data-deck]:not(.table-briscola) .scopa-progress{position:absolute;inset:6px 5% auto 38%;height:var(--strip);min-height:0;margin:0;display:grid;place-content:center;font-size:clamp(.72rem,3.5vw,.95rem);text-align:center}
+  #app .table-scopa[data-deck]:not(.table-briscola) .scopa-progress span{display:none}
+  #app .table-scopa[data-deck]:not(.table-briscola) .team-zone.theirs{grid-area:away}
+  #app .table-scopa[data-deck]:not(.table-briscola) .team-zone.mine{grid-area:home}
+  #app .table-scopa[data-deck]:not(.table-briscola) .felt-side .team-zone{
+    display:grid;grid-template-columns:1fr;justify-items:center;align-content:center;
+    padding:clamp(5px,1svh,10px) 6px;gap:3px;background:#082a23a8;border-radius:11px;
+  }
+  #app .table-scopa[data-deck]:not(.table-briscola) .capture-stack{width:100%}
+  #app .table-scopa[data-deck]:not(.table-briscola) .capture-stack .pile-inspect{width:100%;display:block;justify-items:center;min-height:44px;margin:-4px 0 -21px;text-align:center;padding:4px 0 21px;font-size:clamp(.72rem,3.25vw,.9rem);line-height:1.35}
+  #app .table-scopa[data-deck]:not(.table-briscola) .pile-inspect>span:last-child{display:block;width:100%}
+  #app .table-scopa[data-deck]:not(.table-briscola) .pile-inspect b{margin-left:3px;font-size:.95rem}
+  #app .table-scopa[data-deck]:not(.table-briscola) .score-chips{min-height:0;pointer-events:none}
+  #app .table-scopa[data-deck]:not(.table-briscola) .score-label{font-size:.77rem;line-height:1.25}
+}
+
+/* Keep the draw prompt beside Passa. A second status row would resize the felt. */
+#app .match[data-game-id=uno]:has(.uno-draw-choice)>.turn-note{display:none}
+#app .table-uno .uno-draw-choice:has(+ [data-action=uno-pass]){display:block;align-self:center;line-height:1.2}

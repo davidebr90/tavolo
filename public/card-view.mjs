@@ -23,7 +23,7 @@ export function cardView(app){
     if(!lift)return;
     lifts.delete(card);
     lift.motion.cancel();
-    card.classList.remove('lift-origin');
+    card.classList.remove('lift-origin','lift-away');
     if(lift.node===glass){glass.hidden=true;glass.replaceChildren();}
     else lift.node.remove();
   }
@@ -36,6 +36,7 @@ export function cardView(app){
     clearTimeout(timer);
     const lift=lifts.get(source);
     if(lift){
+      source.classList.remove('lift-away');
       if(calm())release(source);
       else if(lift.motion.playbackRate>0)lift.motion.reverse();
     }
@@ -45,6 +46,7 @@ export function cardView(app){
     if(!card.isConnected||card.closest('.awaiting-card,.card-in-flight')||document.querySelector('dialog[open],.table-menu:not([hidden])'))return;
     const existing=lifts.get(card);
     if(existing){
+      card.classList.add('lift-away');
       if(existing.motion.playbackRate<0)existing.motion.reverse();
       if(existing.node!==glass){
         if(glass.hidden)glass.remove();
@@ -60,7 +62,9 @@ export function cardView(app){
     const scale=Math.min(vw*.88/rect.width,vh*.65/rect.height,Math.max(1.42,Math.min(2.15,168/rect.height)));
     const w=rect.width*scale,h=rect.height*scale;
     const stack=card.closest('.meld-stack');
-    const slide=stack?(rect.left<vw/2?1:-1)*w*.65:0;
+    const direction=rect.left+rect.width/2<vw/2?1:-1;
+    const slide=stack?direction*(w*.5+rect.width*.035):0;
+    if(stack)stack.style.setProperty('--reveal',(-direction*Math.min(15,rect.width*.16))+'px');
     const x=Math.max(8,Math.min(vw-w-8,rect.left+(rect.width-w)/2+slide));
     const y=Math.max(8,Math.min(vh-h-8,rect.bottom-h-Math.min(14,rect.height*.12)));
     if(!glass.hidden){
@@ -78,7 +82,7 @@ export function cardView(app){
     Object.assign(glass.style,{width:rect.width+'px',height:rect.height+'px',left:rect.left+'px',top:rect.top+'px'});
     glass.replaceChildren(copy);
     glass.hidden=false;
-    card.classList.add('lift-origin');
+    card.classList.add('lift-origin','lift-away');
     const motion=glass.animate([{transform:'none'},{transform:'translate3d('+(x-rect.left)+'px,'+(y-rect.top)+'px,0) scale('+scale+')'}],
       {duration:calm()?0:190,easing:'cubic-bezier(.25,.65,.32,1)',fill:'both'});
     lifts.set(card,{node:glass,motion});
@@ -163,7 +167,7 @@ export function cardView(app){
     const perPage=Math.max(1,Math.floor(available/min));
     const pages=Math.ceil(stacks.length/perPage);
     page=Math.min(page,pages-1);
-    const column=Math.min(116,Math.floor(available/Math.min(stacks.length,perPage)));
+    const column=Math.min(150,Math.floor(available/Math.min(stacks.length,perPage)));
     rack.style.setProperty('--column',column+'px');
     rack.querySelectorAll('.rack-control').forEach(el=>el.remove());
     const draw=()=>{
@@ -173,8 +177,8 @@ export function cardView(app){
         if(stack.hidden)return;
         const count=stack.querySelector('.stack-faces').childElementCount;
         const area=height-(height<110?18:28);
-        const width=Math.max(20,Math.floor(Math.min(column-12,94,area/(1.4+(count-1)*.32))));
-        const step=Math.max(1,Math.min(31,Math.floor((area-width*1.4)/Math.max(1,count-1))));
+        const width=Math.max(20,Math.floor(Math.min(column-16,122,area/(1.4+(count-1)*.32))));
+        const step=Math.max(1,Math.min(39,Math.floor((area-width*1.4)/Math.max(1,count-1))));
         stack.style.setProperty('--step',step+'px');
         stack.style.setProperty('--face',width+'px');
       });
@@ -195,11 +199,11 @@ export function cardView(app){
     draw();
   }
   function measure(){
-    const duel=app.querySelector('.match>.duel');
-    if(duel){
-      const start=duel.getBoundingClientRect().top+scrollY;
+    const area=app.querySelector('.match>:is(.duel,.salon,.memory-table,.fleet-layout,.naval-combat)');
+    if(area){
+      const start=area.getBoundingClientRect().top+scrollY;
       const available=Math.max(180,Math.floor(innerHeight-start-20));
-      duel.style.setProperty('--play-space',available+'px');
+      area.style.setProperty('--play-space',available+'px');
     }
     fitFelt();
     const hand=app.querySelector('.match .hand');
@@ -214,10 +218,14 @@ export function cardView(app){
       const gap=parseFloat(style.columnGap)||0,rowGap=parseFloat(style.rowGap)||0;
       const available=hand.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
       const columns=Math.max(1,Math.floor((available+gap)/(parseFloat(getComputedStyle(card).width)+gap)+.001));
-      const rows=hand.matches('.meld-hand')?Math.ceil(14/columns):1;
+      const rows=hand.matches('.meld-hand')?Math.ceil(14/columns):Number(style.getPropertyValue('--hand-rows'))||1;
       const height=rows*parseFloat(getComputedStyle(card).height)+(rows-1)*rowGap+parseFloat(style.paddingTop)+parseFloat(style.paddingBottom);
       geometry.height=Math.max(geometry.height,height);
       // The pot or a collected discard pile can more than double a Burraco hand.
+      if(hand.matches('.meld-hand')&&hand.childElementCount>0&&hand.childElementCount<=columns&&rows>1){
+        const width=Math.min(96,(available+gap)/hand.childElementCount-gap,(height-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom))*5/7);
+        hand.style.setProperty('--dense',Math.floor(width)+'px');
+      }
       if(hand.matches('.meld-hand')&&hand.childElementCount>columns*rows){
         let best=0;
         for(let r=rows;r<=hand.childElementCount;r++){
