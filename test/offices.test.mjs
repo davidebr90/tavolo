@@ -48,3 +48,23 @@ test('Rejection, time limits and delayed directory updates preserve the actual s
   record(index,first);
   assert.equal(index.tables.code.active,false);
 });
+
+test('Only office administrators can edit persistent titles and descriptions',async()=>{
+  const {offices}=await import('../src/offices.mjs');
+  let index;
+  async function send(user,data){
+    const req=new Request('https://test.invalid/api/offices?id=1',{headers:{Authorization:'Bearer '+user.repeat(64)},
+      method:'POST',body:JSON.stringify(data)});
+    return (await offices(req,()=>structuredClone(index),value=>{index=value;})).json();
+  }
+  await send('a',{id:1,name:'Anna'});
+  await send('b',{id:1,name:'Luca'});
+  const edit={action:'edit',title:'Pausa',description:'Dalle 13'};
+  assert.ok((await send('b',edit)).error);
+  assert.ok((await send('a',{...edit,title:'x'.repeat(49)})).error);
+  const {items}=await send('a',edit);
+  assert.equal(items[0].title,'Pausa');
+  assert.equal(items[0].description,edit.description);
+  assert.deepEqual(items[0].members,['Anna','Luca']);
+  assert.equal((await send('a',{...edit,title:'',description:''})).items[0].title,'');
+});

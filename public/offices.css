@@ -28,3 +28,8 @@
   .in-room .file-actions a,.in-room .file-actions button{min-width:0}
   .office-links>*{flex:1}
 }
+
+.office-title>div,.office-members>div{min-width:0}
+.office-title h1,.offices h2,.office-form h2{overflow-wrap:anywhere}
+.offices .office-description{white-space:pre-line;color:var(--cream)}
+.office-form textarea{display:block;width:100%;padding:12px;border-radius:12px;resize:vertical;background:var(--night);color:var(--cream);border:1px solid var(--line-strong);font:inherit}

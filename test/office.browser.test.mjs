@@ -14,7 +14,7 @@ test('Office members find simultaneous games and take over the exact computer se
     await p.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
     await p.goto(origin);
     await p.locator('[data-office="'+(create?'create':'2')+'"]').tap();
-    await p.locator('.office-form input').fill(name);
+    await p.locator('.office-form input[name=member]').fill(name);
     await p.locator('.office-form button').tap();
     await p.locator('.office-members').waitFor();
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -30,7 +30,19 @@ test('Office members find simultaneous games and take over the exact computer se
   await start('tris');
   await host.goto(origin+'/?vista=uffici&ufficio=2');
   await start('scopa');
+  const match=host.url();
+  await host.goto(origin+'/?vista=uffici');
+  await host.locator('[data-edit-office="2"]').tap();
+  await host.fill('.office-form input[name=title]','Dopo cena');
+  await host.fill('.office-form textarea','Carte & amici <3');
+  await host.locator('.office-form button').tap();
+  await host.getByText('Dopo cena',{exact:true}).waitFor();
+  await host.reload();
+  await host.getByText('Carte & amici <3',{exact:true}).waitFor();
+  await host.goto(match);
   const guest=await visit('Leo',false);
+  assert.equal(await guest.locator('.office-title h1').textContent(),'Dopo cena');
+  assert.equal(await guest.locator('[data-edit-office]').count(),0);
   assert.equal(await guest.locator('.office-grid article').count(),2);
   const table=guest.locator('.office-grid article').filter({hasText:'Scopa'});
   await table.locator('[data-replace]').tap();

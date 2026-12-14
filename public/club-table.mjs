@@ -1,4 +1,4 @@
-import {cardFace,cardLabel} from './poker-table.mjs';
+import {cardLabel} from './poker-table.mjs';
 import {rank,suit,meld} from './melds.mjs';
 
 export const clubIds=['scala40','burraco','tressette'];
@@ -8,14 +8,30 @@ const colors=['nero','rosso','rosso','nero'];
 const face=c=>rank(c)?faces[rank(c)]+suits[suit(c)]:'Jolly';
 const ink=c=>rank(c)?colors[suit(c)]:'rosso';
 const pokerCode=c=>'_A23456789TJQK'[rank(c)]+'CDHS'[suit(c)];
-const fullFace=c=>rank(c)?cardFace(pokerCode(c)):'<span class="french-card joker" role="img" aria-label="Jolly"><b>Jolly</b><i>★</i><small>Jolly</small></span>';
-const chip=c=>'<span class="mini '+ink(c)+'">'+face(c)+'</span>';
+const fullFace=c=>'<span class="french-card printed" role="img" data-face="'+(rank(c)?c%52:52+c%2)+'" aria-label="'+
+  (rank(c)?cardLabel(pokerCode(c)):'Jolly')+'"><span class="index '+ink(c)+'">'+face(c)+'</span></span>';
 const button=(key,text,ok)=>'<button class="outline" data-club="'+key+'" '+(ok?'':'disabled')+'>'+text+'</button>';
+function stack(label,cards,owner,index,allowed,bonus=false){
+  const tag=index==null?'div':'button';
+  const action=tag==='button'?' type="button" data-club="add-'+index+'" '+(allowed?'':'disabled'):'';
+  return '<'+tag+action+' class="meld-stack team-'+owner+(bonus?' complete':'')+'">'+
+    '<span class="stack-label">'+label+(allowed?' +':'')+'</span>'+
+    '<span class="stack-faces">'+(cards.map(fullFace).join('')||'<span class="empty-pile">–</span>')+'</span></'+tag+'>';
+}
+let deck;
+function loadDeck(){
+  if(deck)return;
+  deck=document.createElement('link');
+  deck.rel='stylesheet';
+  deck.href='/french-deck.css';
+  deck.onload=()=>document.documentElement.classList.add('printed-ready');
+  document.head.append(deck);
+}
 export function clubTable(s,{escape,active,playingCard,selection,groups}){
   const g=s.game,t=g.id==='tressette',b=g.id==='burraco',draw=g.phase==='draw';
   const names=s.players.map((name,i)=>'<span '+(g.turn===i&&g.result===null?'aria-current="true"':'')+'>'+
     ((b||t)&&s.maxPlayers===4?'S'+(i%2+1)+' · ':'')+escape(name)+(s.bots[i]&&name!=='Computer'?' (PC)':'')+(i===s.side&&!s.spectator?' · tu':'')+
-    ' · '+g.handCounts[i]+' carte</span>').join('');
+    ' · '+g.handCounts[i]+(g.handCounts[i]===1?' carta':' carte')+'</span>').join('');
   let scores='',center='',actions='',note='',hand='';
   if(t){
     scores='Mazzo '+g.round+' · '+g.scores.join(' – ')+' / 21 · Terzi '+g.thirds.join(' – ');
@@ -30,12 +46,22 @@ export function clubTable(s,{escape,active,playingCard,selection,groups}){
     const points=groups.reduce((sum,cards)=>sum+meld(cards,b).points,0)+(meld(chosen,b)?.points??0);
     note=g.result!==null?'Fine smazzata':!active?'In attesa della giocata':draw?'Pesca o raccogli dagli scarti':
       (!b&&!g.opened?'Apertura '+points+' / 40 · ':'')+(chosen.length?chosen.length+' selezionate':'Scegli le carte da calare o scartare');
-    const top=g.pile.at(-1);
-    const pile=top===undefined?'–':g.melds.length||groups.length||g.pile.length>1?g.pile.map(chip).join(''):fullFace(top);
-    center='<div class="club-pile" data-scroll-key="pile">Scarti '+pile+'</div>'+
-      g.melds.map((m,i)=>button('add-'+i,(b?'S'+(m.owner+1):escape(s.players[m.owner]))+' '+m.cards.map(chip).join('')+
-        (m.cards.length>=7&&b?' Burraco':'')+(active&&chosen.length?' +':''),active&&!draw&&chosen.length&&(b?m.owner===s.side%2:g.opened))).join('')+
-      groups.map(cards=>'<div class="club-pile">In preparazione '+cards.map(chip).join('')+'</div>').join('');
+    loadDeck();
+    const piles=[];
+    const chunks=Math.max(1,Math.ceil(g.pile.length/10));
+    for(let i=0;i<chunks;i++){
+      const n=Math.ceil(g.pile.length/chunks);
+      piles.push(stack(chunks===1?'Scarti':'Sc. '+(i+1),g.pile.slice(i*n,(i+1)*n),'pile'));
+    }
+    const ordered=g.melds.map((m,i)=>({...m,i})).sort((a,b)=>a.owner-b.owner);
+    for(const m of ordered){
+      const allowed=active&&!draw&&chosen.length&&(b?m.owner===s.side%2:g.opened);
+      const bonus=b&&m.cards.length>=7;
+      const name=b?'S'+(m.owner+1):escape(s.players[m.owner]);
+      piles.push(stack(name+(bonus?' ★':''),m.cards,m.owner,m.i,allowed,bonus));
+    }
+    for(const cards of groups)piles.push(stack('Pronta',cards,'draft'));
+    center='<div class="meld-rack">'+piles.join('')+'</div>';
     hand=[...g.hand].sort((a,c)=>suit(a)-suit(c)||rank(a)-rank(c)).map(c=>
       '<button type="button" data-pick="'+c+'" aria-pressed="'+selection.has(c)+'" aria-label="'+(rank(c)?cardLabel(pokerCode(c)):'Jolly')+'" class="club-card" '+(active&&!draw&&!staged.includes(c)?'':'disabled')+'>'+
       fullFace(c)+'</button>').join('');

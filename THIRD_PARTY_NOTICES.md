@@ -33,3 +33,7 @@ Il codice e la documentazione originali di Tavolo sono distribuiti con licenza [
 | Carte UNO | Fronti SVG disegnati per Tavolo con [celsiusnarhwal/uno](https://github.com/celsiusnarhwal/uno) come riferimento grafico, pubblicato con indicazione CC0 1.0. Il dorso stilizzato è disegnato per Tavolo. |
 
 Il codice di scopa_marco ha licenze GPL e AGPL secondo la directory. Tavolo include i ritagli delle carte regionali e le loro conversioni. Le licenze del codice e degli asset non concedono diritti sui marchi. UNO è un marchio di Mattel. Tavolo è un progetto indipendente.
+
+## French playing cards for Scala 40 and Burraco
+
+[Public Domain and CC0 Playing Cards](https://github.com/AustinGabriel/Public-Domain-and-CC0-Playing-Cards/tree/3765067c32fcef42a30e87022332db729658e7cd) by AustinGabriel. The author releases the deck as public domain / CC0. The 52 faces and two illustrated jokers were scaled and encoded as WebP in public/french-deck.css.

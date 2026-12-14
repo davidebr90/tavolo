@@ -4,36 +4,88 @@ export function cardView(app){
   // A meld button receives the pointer, while its printed face ignores hit testing.
   const faceOf=target=>target.closest(selector)??target.closest('.club-card,.exchange-card,.pocket-card')?.querySelector('.french-card');
   let source,timer,press,blocked,geometry;
-  const glass=document.createElement('div');
+  // Keep the hit target in flow. Only the moving face is painted, outside scroll containers.
+  const calm=()=>document.documentElement.dataset.motion==='calm'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lifts=new Map();
+  function layer(){
+    const node=document.createElement('div');
+    node.className='card-lift';
+    node.inert=true;
+    node.hidden=true;
+    node.setAttribute('aria-hidden','true');
+    document.body.append(node);
+    return node;
+  }
+  let glass=layer();
   glass.id='card-glass';
-  glass.inert=true;
-  glass.hidden=true;
-  glass.setAttribute('aria-hidden','true');
-  document.body.append(glass);
+  function release(card){
+    const lift=lifts.get(card);
+    if(!lift)return;
+    lifts.delete(card);
+    lift.motion.cancel();
+    card.classList.remove('lift-origin');
+    if(lift.node===glass){glass.hidden=true;glass.replaceChildren();}
+    else lift.node.remove();
+  }
   function hide(){
     clearTimeout(timer);
-    glass.hidden=true;
-    glass.replaceChildren();
+    for(const card of lifts.keys())release(card);
+    source=press=null;
+  }
+  function lower(){
+    clearTimeout(timer);
+    const lift=lifts.get(source);
+    if(lift){
+      if(calm())release(source);
+      else if(lift.motion.playbackRate>0)lift.motion.reverse();
+    }
     source=press=null;
   }
   function show(card){
     if(!card.isConnected||card.closest('.awaiting-card,.card-in-flight')||document.querySelector('dialog[open],.table-menu:not([hidden])'))return;
+    const existing=lifts.get(card);
+    if(existing){
+      if(existing.motion.playbackRate<0)existing.motion.reverse();
+      if(existing.node!==glass){
+        if(glass.hidden)glass.remove();
+        else{glass.removeAttribute('id');glass.style.zIndex='43';}
+        glass=existing.node;
+        glass.id='card-glass';
+      }
+      glass.style.zIndex='44';
+      return;
+    }
     const rect=card.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=innerHeight;
     if(!rect.width||!rect.height)return;
-    const h=Math.min(vh*.42,Math.max(150,card.offsetHeight*1.48),298);
-    const w=h*card.offsetWidth/card.offsetHeight;
-    const x=Math.max(10,Math.min(vw-w-10,rect.left+(rect.width-w)/2));
-    const y=rect.top>h+70?rect.top-h-12:rect.bottom+h+12<vh?rect.bottom+10:Math.max(8,(vh-h)/2);
+    const scale=Math.min(vw*.88/rect.width,vh*.65/rect.height,Math.max(1.42,Math.min(2.15,168/rect.height)));
+    const w=rect.width*scale,h=rect.height*scale;
+    const stack=card.closest('.meld-stack');
+    const slide=stack?(rect.left<vw/2?1:-1)*w*.65:0;
+    const x=Math.max(8,Math.min(vw-w-8,rect.left+(rect.width-w)/2+slide));
+    const y=Math.max(8,Math.min(vh-h-8,rect.bottom-h-Math.min(14,rect.height*.12)));
+    if(!glass.hidden){
+      glass.removeAttribute('id');
+      glass.style.zIndex='43';
+      glass=layer();
+      glass.id='card-glass';
+    }
     const copy=card.cloneNode(true);
     copy.removeAttribute('disabled');
     copy.removeAttribute('data-hand');
     copy.removeAttribute('style');
     copy.classList.remove('trump','under','move-preview','awaiting-card');
-    Object.assign(glass.style,{width:w+'px',height:h+'px',left:x+'px',top:y+'px'});
+    if(card.closest('[aria-pressed=true]'))copy.classList.add('lift-selected');
+    Object.assign(glass.style,{width:rect.width+'px',height:rect.height+'px',left:rect.left+'px',top:rect.top+'px'});
     glass.replaceChildren(copy);
     glass.hidden=false;
+    card.classList.add('lift-origin');
+    const motion=glass.animate([{transform:'none'},{transform:'translate3d('+(x-rect.left)+'px,'+(y-rect.top)+'px,0) scale('+scale+')'}],
+      {duration:calm()?0:190,easing:'cubic-bezier(.25,.65,.32,1)',fill:'both'});
+    lifts.set(card,{node:glass,motion});
+    motion.onfinish=()=>{if(motion.playbackRate<0&&lifts.get(card)?.motion===motion)release(card);};
   }
   function schedule(card,ms){
+    if(source&&source!==card)lower();
     clearTimeout(timer);
     source=card;
     timer=setTimeout(()=>show(card),ms);
@@ -41,24 +93,24 @@ export function cardView(app){
   app.addEventListener('pointerover',e=>{
     if(e.pointerType!=='mouse'||e.buttons)return;
     const c=faceOf(e.target);
-    if(c&&c!==source&&!c.classList.contains('under'))schedule(c,220);
+    if(c&&c!==source&&!c.classList.contains('under'))schedule(c,65);
   });
   app.addEventListener('pointerout',e=>{
-    if(e.pointerType==='mouse'&&source&&(!e.relatedTarget?.closest||faceOf(e.relatedTarget)!==source))hide();
+    if(e.pointerType==='mouse'&&source&&(!e.relatedTarget?.closest||faceOf(e.relatedTarget)!==source))lower();
   });
   app.addEventListener('focusin',e=>{
     if(!e.target.matches(':focus-visible'))return;
     const c=faceOf(e.target);
     if(c)schedule(c,260);
   });
-  app.addEventListener('focusout',hide);
+  app.addEventListener('focusout',lower);
   document.addEventListener('pointerdown',e=>{
     hide();
     blocked=null;
     const c=faceOf(e.target);
     if(!c||!app.contains(c)||e.button!==0)return;
     if(!c.closest('button:enabled')){
-      source=c;show(c);timer=setTimeout(hide,1600);
+      source=c;show(c);timer=setTimeout(lower,1600);
     }else if(e.pointerType!=='mouse'){
       press={id:e.pointerId,x:e.clientX,y:e.clientY,button:c.closest('button')};
       schedule(c,340);
@@ -70,7 +122,7 @@ export function cardView(app){
   window.addEventListener('pointerup',e=>{
     if(press?.id!==e.pointerId)return;
     if(!glass.hidden)blocked=press.button;
-    hide();
+    lower();
   },true);
   app.addEventListener('click',e=>{
     if(blocked?.contains(e.target)&&e.detail){e.preventDefault();e.stopImmediatePropagation();blocked=null;}
@@ -79,12 +131,83 @@ export function cardView(app){
   window.addEventListener('blur',hide);
   window.addEventListener('keydown',hide);
   document.addEventListener('scroll',hide,true);
+  function fitFelt(){
+    const row=app.querySelector('.table-scopa [data-scroll-key="felt"]');
+    if(!row||!row.childElementCount)return;
+    row.style.removeProperty('--fit');
+    const card=row.querySelector('.playing-card');
+    if(!card)return;
+    const style=getComputedStyle(row);
+    const space=row.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+    const count=row.childElementCount,ratio=parseFloat(getComputedStyle(card).width)/parseFloat(getComputedStyle(card).height);
+    const gap=parseFloat(style.columnGap),height=card.offsetHeight;
+    const rows=count>6&&space/count<height*ratio*.83?2:1;
+    const cols=Math.ceil(count/rows);
+    const width=Math.floor((space-(cols-1)*gap)/cols);
+    const limit=innerHeight<=620?(height-gap)/2:innerHeight*.105;
+    const maxHeight=rows===1?height:Math.min(height,limit);
+    row.style.setProperty('--fit',Math.max(1,Math.floor(Math.min(maxHeight,(width-1)/ratio)))+'px');
+    row.style.setProperty('--label-width',width+'px');
+  }
+  let page=0,roomKey='';
+  function fitStacks(){
+    const rack=app.querySelector('.meld-rack');
+    if(!rack)return;
+    const stacks=[...rack.querySelectorAll('.meld-stack')];
+    const key=location.search+app.querySelector('.match').dataset.gameId;
+    if(roomKey!==key){page=0;roomKey=key;}
+    const width=rack.clientWidth-16,height=rack.clientHeight-12;
+    const min=width<500?57:72;
+    const paged=stacks.length*min>width;
+    const available=width-(paged?80:0);
+    const perPage=Math.max(1,Math.floor(available/min));
+    const pages=Math.ceil(stacks.length/perPage);
+    page=Math.min(page,pages-1);
+    const column=Math.min(116,Math.floor(available/Math.min(stacks.length,perPage)));
+    rack.style.setProperty('--column',column+'px');
+    rack.querySelectorAll('.rack-control').forEach(el=>el.remove());
+    const draw=()=>{
+      hide();
+      stacks.forEach((stack,i)=>{
+        stack.hidden=Math.floor(i/perPage)!==page;
+        if(stack.hidden)return;
+        const count=stack.querySelector('.stack-faces').childElementCount;
+        const area=height-(height<110?18:28);
+        const width=Math.max(20,Math.floor(Math.min(column-12,94,area/(1.4+(count-1)*.32))));
+        const step=Math.max(1,Math.min(31,Math.floor((area-width*1.4)/Math.max(1,count-1))));
+        stack.style.setProperty('--step',step+'px');
+        stack.style.setProperty('--face',width+'px');
+      });
+      const counter=rack.querySelector('output');
+      if(counter)counter.textContent=(page+1)+'/'+pages;
+    };
+    if(paged){
+      for(const delta of [-1,1]){
+        const btn=document.createElement('button');
+        btn.type='button';
+        btn.className='rack-control';
+        btn.setAttribute('aria-label',delta<0?'Pile precedenti':'Pile successive');
+        btn.innerHTML=delta<0?'‹':'›<output></output>';
+        btn.onclick=()=>{page=(page+delta+pages)%pages;draw();};
+        rack.append(btn);
+      }
+    }
+    draw();
+  }
   function measure(){
+    const duel=app.querySelector('.match>.duel');
+    if(duel){
+      const start=duel.getBoundingClientRect().top+scrollY;
+      const available=Math.max(180,Math.floor(innerHeight-start-20));
+      duel.style.setProperty('--play-space',available+'px');
+    }
+    fitFelt();
     const hand=app.querySelector('.match .hand');
-    if(!hand||!hand.clientWidth)return;
+    if(!hand||!hand.clientWidth){fitStacks();return;}
     const game=hand.closest('.match').dataset.gameId;
     const id=[game,innerWidth,innerHeight,hand.clientWidth,!!app.querySelector('.card-hint')].join(':');
     if(geometry?.id!==id)geometry={id,height:0};
+    hand.style.removeProperty('--dense');
     const card=hand.firstElementChild;
     if(card){
       const style=getComputedStyle(hand);
@@ -94,9 +217,38 @@ export function cardView(app){
       const rows=hand.matches('.meld-hand')?Math.ceil(14/columns):1;
       const height=rows*parseFloat(getComputedStyle(card).height)+(rows-1)*rowGap+parseFloat(style.paddingTop)+parseFloat(style.paddingBottom);
       geometry.height=Math.max(geometry.height,height);
+      // The pot or a collected discard pile can more than double a Burraco hand.
+      if(hand.matches('.meld-hand')&&hand.childElementCount>columns*rows){
+        let best=0;
+        for(let r=rows;r<=hand.childElementCount;r++){
+          const cols=Math.ceil(hand.childElementCount/r);
+          const w=Math.min((available+gap)/cols-gap,((height-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom)+rowGap)/r-rowGap)*5/7);
+          if(w<=0)break;
+          best=Math.max(best,w);
+        }
+        hand.style.setProperty('--dense',Math.max(28,Math.floor(best))+'px');
+      }
     }
     if(geometry.height)hand.style.setProperty('--reserved',geometry.height+'px');
+    fitStacks();
   }
   window.addEventListener('resize',()=>{hide();measure();});
-  return {hide,measure};
+  function positions(){
+    const boxes=new Map();
+    for(const el of app.querySelectorAll('.club-card'))boxes.set(el.dataset.pick,el.getBoundingClientRect());
+    return boxes;
+  }
+  function settle(before){
+    if(!before.size||calm())return;
+    const after=positions();
+    for(const el of app.querySelectorAll('.club-card')){
+      const from=before.get(el.dataset.pick),to=after.get(el.dataset.pick);
+      if(from&&Math.abs(from.x-to.x)<.5&&Math.abs(from.y-to.y)<.5&&from.width===to.width)continue;
+      // Do not fly across another row or out through the clipped hand.
+      const sameRow=from&&Math.abs(from.y-to.y)<1&&from.width===to.width;
+      const start=sameRow?{transform:'translateX('+(from.x-to.x)+'px)'}:{transform:'scale(.93)',opacity:.55};
+      el.animate([start,{transform:'none',opacity:1}],{duration:155,easing:'cubic-bezier(.2,.7,.25,1)'});
+    }
+  }
+  return {hide,measure,positions,settle};
 }

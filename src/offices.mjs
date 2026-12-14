@@ -24,12 +24,24 @@ export async function offices(request,read,save){
   const data=request.method==='POST'?await request.json().catch(()=>null):null;
   const index=read()??directory();
   let selected=Number(new URL(request.url).searchParams.get('id'));
-  if(data){
+  if(data?.action==='edit'||data?.create===true){
+    const title=data.title??'',description=data.description??'';
+    if(typeof title!=='string'||title.length>48||typeof description!=='string'||description.length>240)
+      return ok({error:'Usa al massimo 48 caratteri per il nome e 240 per la descrizione.'});
+    if(data.action==='edit'){
+      const office=officeNumber(selected)&&index.offices[selected];
+      if(!office||office.admin!==key)return ok({error:'Solo l’amministratore può modificare questo ufficio.'});
+      office.title=title.trim();
+      office.description=description.trim();
+      save(index);
+    }
+  }
+  if(data&&data.action!=='edit'){
     const name=typeof data.name==='string'?data.name.trim():'';
     if(!name||name.length>24)return ok({error:'Scegli un nome di massimo 24 caratteri.'});
     selected=data.create===true?index.next:data.id;
     if(!officeNumber(selected))return ok({error:'Numero non valido.'});
-    if(data.create===true)index.offices[index.next++]={members:{}};
+    if(data.create===true)index.offices[index.next++]={members:{},title:data.title?.trim()||'',description:data.description?.trim()||''};
     const office=index.offices[selected];
     if(!office)return ok({error:'Ufficio non trovato.'});
     office.admin??=key;
@@ -38,7 +50,7 @@ export async function offices(request,read,save){
   }
   const visible=Object.values(index.tables).filter(t=>t.active&&Date.now()-t.updatedAt<sessionLifetime);
   const items=Object.entries(index.offices).map(([n,o])=>({
-    id:Number(n),admin:o.admin===key,joined:!!o.members[key],count:visible.filter(t=>t.office===Number(n)).length,
+    id:Number(n),title:o.title||'',description:o.description||'',admin:o.admin===key,joined:!!o.members[key],count:visible.filter(t=>t.office===Number(n)).length,
     members:Object.values(o.members).filter(m=>Date.now()-m.time<sessionLifetime).map(m=>m.name)
   }));
   const office=items.find(o=>o.id===selected);

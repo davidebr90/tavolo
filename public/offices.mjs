@@ -22,8 +22,8 @@ async function call(url,token,data,admin=false){
 }
 const list=(id,data)=>call('/api/offices?id='+id,key,data);
 const seat=(code,token,data,admin=false)=>call('/api/rooms/'+code+'/seat',token,data,admin);
-export async function registerOffice(name,id=currentOffice,create=false){
-  const data=await list(id,{name,id,create});
+export async function registerOffice(name,id=currentOffice,create=false,details={}){
+  const data=await list(id,{name,id,create,...details});
   localStorage.setItem('office-name',name);
   sessionStorage.setItem('office',data.selected);
   return data.selected;
@@ -34,13 +34,18 @@ export function officeHome(){
     <div id="office-list" aria-busy="true">Caricamento…</div></section>`;
 }
 const vote=(code,q,bot,admin=false,context='')=>`<div class="office-vote"><span>${context?'<small>'+esc(context)+'</small><br>':''}<b>${esc(q.name)}</b> chiede il posto di ${esc(bot)} · n. ${q.seat+1}</span>${q.voted?'<small>Voto registrato</small>':'<button class="primary" data-vote="approve">Accetta</button>'}<button class="outline" data-vote="decline">Rifiuta</button><input type="hidden" value="${code}" data-id="${q.id}" data-admin="${admin}"></div>`;
+const editButton=o=>o.admin?'<button class="outline" data-edit-office="'+o.id+'">Modifica</button>':'';
+const description=o=>o.description?'<p class="office-description">'+esc(o.description)+'</p>':'';
 function content({items,tables}){
-  if(!selected)return `<p>Entra con il tuo nome per giocare o seguire una partita.</p><div class="office-grid">${items.map(o=>`<article><div class="office-meta">${icon('rooms')} ${o.count} ${o.count===1?'partita':'partite'} · ${o.members.length} membri</div><h2>${label(o.id)}</h2><p>${esc(o.members.slice(0,5).join(' · ')||'Nessun membro')}</p><button class="outline" data-office="${o.id}">Entra ${icon('enter')}</button></article>`).join('')}</div>`;
+  if(!selected)return `<p>Entra con il tuo nome per giocare o seguire una partita.</p><div class="office-grid">${items.map(o=>`<article><div class="office-meta">${icon('rooms')} ${o.count} ${o.count===1?'partita':'partite'} · ${o.members.length} ${o.members.length===1?'membro':'membri'}</div>${o.title?'<small>'+label(o.id)+'</small>':''}<h2>${esc(o.title||label(o.id))}</h2>${description(o)}<p>${esc(o.members.slice(0,5).join(' · ')||'Nessun membro')}</p><div class="office-links"><button class="outline" data-office="${o.id}">Entra ${icon('enter')}</button>${editButton(o)}</div></article>`).join('')}</div>`;
   const office=items.find(o=>o.id===selected);
   if(!office)return '<p>Ufficio non trovato.</p>';
+  const heading=document.querySelector('.office-title');
+  heading.querySelector('h1').textContent=office.title||label(selected);
+  heading.querySelector('.eyebrow').textContent=office.title?label(selected):'Area condivisa';
   if(!office.joined)return '<button class="primary" data-office="'+selected+'">Entra in ufficio</button>';
   sessionStorage.setItem('office',selected);
-  return `<div class="office-members"><div><b>Membri</b> ${office.admin?' · Sei amministratore':''}<p>${esc(office.members.join(' · '))}</p></div><a class="primary" href="/?vista=giochi&ufficio=${selected}">${icon('plus')}Nuova partita</a></div>
+  return `${description(office)}<div class="office-members"><div><b>Membri</b> ${office.admin?' · Sei amministratore':''}<p>${esc(office.members.join(' · '))}</p></div>${editButton(office)}<a class="primary" href="/?vista=giochi&ufficio=${selected}">${icon('plus')}Nuova partita</a></div>
     <h2>Partite aperte · ${tables.length}</h2><div class="office-grid">${tables.map(t=>{
       const playing=own(t.code),waiting=localStorage.getItem(pendingKey(t.code)),free=t.capacity-t.players.length;
       return `<article><div class="office-meta">${free?'In attesa':'In corso'} · ${t.players.length} / ${t.capacity}</div><h2>${esc(t.game==='scopa'&&t.capacity===4?'Scopone scientifico':catalog[t.game]?.name||'Partita')}</h2><p>${t.title?'<strong>'+esc(t.title)+'</strong><br>':''}${t.players.map((n,i)=>esc(n)+(t.bots[i]?' · PC':'')).join(' / ')}</p>
@@ -55,7 +60,7 @@ export function officeControls({showModal,modal,toast,remember}){
   notifications.setAttribute('aria-live','polite');
   document.body.append(notifications);
   const notices=new Map();
-  let active='',refreshing=false;
+  let active='',refreshing=false,items=[];
   async function refresh(){
     const el=document.querySelector('#office-list');
     if(!el||refreshing||document.hidden)return;
@@ -63,6 +68,7 @@ export function officeControls({showModal,modal,toast,remember}){
     try{
       const data=await list(selected);
       if(!el.isConnected)return;
+      items=data.items;
       const html=content(data);
       if(html!==active||el.hasAttribute('aria-busy')){el.innerHTML=html;active=html;el.removeAttribute('aria-busy');}
     }catch(e){if(el.hasAttribute('aria-busy'))el.textContent=e.message;}
@@ -92,13 +98,25 @@ export function officeControls({showModal,modal,toast,remember}){
     const button=e.target.closest('button');
     if(!button)return;
     const d=button.dataset;
-    if(d.office){
-      showModal(`<form class="office-form"><h2>${d.office==='create'?'Nuovo ufficio':label(+d.office)}</h2><label>Il tuo nome<input required maxlength="24" autofocus value="${esc(localName())}"></label><p role="alert"></p><button class="primary">${d.office==='create'?'Crea ed entra':'Entra'}</button></form>`);
+    if(d.office||d.editOffice){
+      const edit=!!d.editOffice,create=d.office==='create';
+      const office=items.find(o=>o.id===Number(d.editOffice||d.office));
+      const title=create?'Nuovo ufficio':edit?'Modifica '+label(office.id):esc(office?.title||label(+d.office));
+      const details=edit||create?`<label>Nome ufficio<input name="title" maxlength="48" placeholder="Mantieni il numero automatico" value="${esc(office?.title||'')}"></label>
+        <label>Descrizione<textarea name="description" rows="3" maxlength="240" placeholder="Quali giochi preferite? Quando vi trovate?">${esc(office?.description||'')}</textarea></label>`:'';
+      showModal(`<form class="office-form"><h2>${title}</h2>${edit?'':'<label>Il tuo nome<input name="member" required maxlength="24" autofocus value="'+esc(localName())+'"></label>'}
+        ${details}<p role="alert"></p><button class="primary">${create?'Crea ed entra':edit?'Salva modifiche':'Entra'}</button></form>`);
       const form=modal.querySelector('.office-form');
+      form.querySelector('input').focus();
       form.onsubmit=async ev=>{
         ev.preventDefault();form.querySelector('button').disabled=true;
+        const {member,...fields}=Object.fromEntries(new FormData(form));
         try{
-          const id=await registerOffice(form.querySelector('input').value.trim(),+d.office||1,d.office==='create');
+          if(edit){
+            await list(office.id,{action:'edit',...fields});
+            modal.close();toast('Ufficio aggiornato.');refresh();return;
+          }
+          const id=await registerOffice(member.trim(),+d.office||1,create,fields);
           location.assign('/?vista=uffici&ufficio='+id);
         }catch(error){form.querySelector('p').textContent=error.message;form.querySelector('button').disabled=false;}
       };

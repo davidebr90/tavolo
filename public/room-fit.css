@@ -243,3 +243,42 @@ body.in-room:has(.match :is(.table-scopa,.table-uno,.club,.poker-table)){
 @media(min-width:761px) and (min-height:541px){
   .in-room .table-uno .card-moves:empty{display:flex;min-height:44px}
 }
+
+/* Size the playing surface from the real header, with actions beside wide boards. */
+@media(min-width:761px) and (min-height:541px),(min-width:961px){
+  @container match (min-width:560px){
+    #app .match>.duel{
+      --board-size:var(--play-space,60svh);
+      --duel-board:min(calc(100cqi - 185px),var(--board-size));
+      grid-template-columns:minmax(140px,230px) minmax(0,var(--duel-board)) minmax(0,230px);
+      grid-template-areas:"top board ." ". board ." "bottom board ."
+    }
+    #app .duel>.match-actions{grid-column:1;grid-row:2;align-self:center;justify-content:center;margin:0}
+    #app .duel:has(.board.four){--board-size:calc(var(--play-space)*1.14)}
+    #app .duel:has(.dots-board){--board-size:calc(var(--play-space) - 42px)}
+    #app .duel:has(.board.go){--board-size:calc(var(--play-space) - 68px)}
+    #app .duel:has(.bg-board){--board-size:calc((var(--play-space) - 98px)*2.12)}
+    #app .duel:has(.nim-board){--board-size:min(720px,var(--play-space))}
+    #app .duel-board>:first-child{width:100%;max-width:none}
+    #app .duel .nim-row{min-height:clamp(54px,calc((var(--play-space) - 85px)/4),165px);justify-content:center}
+    #app .duel .nim-row .cell{height:clamp(32px,calc((var(--play-space) - 205px)/4),124px);width:clamp(12px,3cqi,23px)}
+    #app .duel .bg-board{margin-block:10px}
+    #app .duel .bg-board .cell{aspect-ratio:auto;height:clamp(64px,calc((var(--play-space) - 128px)/2),420px)}
+  }
+  .in-room .match[data-game-id=naval]{--board-size:max(210px,calc(100dvh - 298px))}
+}
+@media(min-width:961px) and (min-height:541px) and (max-height:820px){
+  .in-room .match[data-game-id=naval]{--board-size:max(210px,calc(100dvh - 238px))}
+  .in-room .memory-grid{width:min(100%,calc((100dvh - 203px)*1.5))}
+}
+@media(min-width:610px) and (max-width:960px) and (max-height:540px){
+  .in-room .match .navy-setup.fleet-layout{--sea-width:min(100%,calc(100svh - 146px))}
+  .in-room .match[data-game-id=naval]:has(.fleet-layout){gap:0 10px}
+  .in-room .match .fleet-help{margin:0}
+  .in-room .match .fleet-command p{margin-block:2px}
+}
+@media(max-width:760px) and (min-height:660px){
+  #app .duel .bg-board .cell{aspect-ratio:1/4.5}
+  #app .duel .nim-row{min-height:clamp(64px,14svh,116px);align-items:center}
+  #app .duel .nim-row .cell{height:clamp(42px,10svh,80px)}
+}

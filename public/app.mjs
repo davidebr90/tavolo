@@ -279,6 +279,7 @@ function accept(next,{joining=false,reconnect=false}={}) {
   const cardOrigins=transition?cardSnapshot():null;
   const pokerOrigins=!reconnect&&isPoker(next.game.id)&&(joining||state?.version===next.version-1)?pokerSnapshot():null;
   const boardOrigins=boardSnapshot(next.game.id);
+  const oldHand=consecutive&&!reconnect&&fx.lively()&&['scala40','burraco'].includes(next.game.id)?cardsUI.positions():null;
   notifyClosure(state,next);
   if(reconnect||!consecutive)underTop=null;
   else if(next.game.id==='uno'&&previousRoom.game.id==='uno'&&previousRoom.game.top!==next.game.top)underTop=previousRoom.game.top;
@@ -296,6 +297,7 @@ function accept(next,{joining=false,reconnect=false}={}) {
   seenRooms.set(code,next);
   fresh={version:!reconnect&&consecutive?next.version:-1,at:performance.now(),prev:previousRoom?.game??null};
   render();
+  if(oldHand)cardsUI.settle(oldHand);
   if(incoming&&!reconnect&&consecutive)showStrike(incoming);
   cardTiming.landed=cardTiming.cleared=0;
   if(cardOrigins)animateCards(next,transition,cardOrigins);
@@ -1947,7 +1949,6 @@ function render() {
   const match=state?.game.id==='memory'&&tab==='play'?code+'/'+state.games:null;
   const previousMemory=match&&memoryMatch===match?app.querySelector('.memory-table'):null;
   app.innerHTML=state?room():code?entry:lobby();
-  if(state)cardsUI.measure();
   if(!state&&!code)officeUI.refresh();
   if(state?.office)sessionStorage.setItem('office',state.office);
   paintedView=view;
@@ -1962,6 +1963,9 @@ function render() {
   fx.syncCardFlights(cardFlightScope());
   fx.syncAnnouncements(code,state,tab);
   updateTitle();
+  const again=app.querySelector('.rematch');
+  if(again)app.querySelector('.meld-hand + .club-actions')?.append(again);
+  if(state)cardsUI.measure();
   
   if(!state&&!code)filterCatalog();
   if(state&&chatOpen&&!document.hidden){
