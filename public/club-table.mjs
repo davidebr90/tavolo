@@ -19,7 +19,7 @@ function stack(label,cards,owner,index,allowed,bonus=false){
     '<span class="stack-faces">'+(cards.map(fullFace).join('')||'<span class="empty-pile">–</span>')+'</span></'+tag+'>';
 }
 let deck;
-function loadDeck(){
+export function loadDeck(){
   if(deck)return;
   deck=document.createElement('link');
   deck.rel='stylesheet';

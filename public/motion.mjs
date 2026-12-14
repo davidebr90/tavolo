@@ -114,15 +114,20 @@ function paint(p,alpha,t) {
       ctx.fill();
   }
 }
+let density=1;
 function step(now) {
   const elapsed=now-clock, dt=Math.min(34,elapsed)/16.67;
   clock=now;
   clearPainted();
   let left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity;
-  for(let i=particles.length-1;i>=0;i--) {
+  if(elapsed>24&&elapsed<160)density=Math.max(.4,density-.08);
+  else if(elapsed<20)density=Math.min(1,density+.008);
+  let live=0;
+  for(let i=0;i<particles.length;i++) {
     const p=particles[i];
     p.age+=elapsed;
-    if(p.age>=p.life){particles.splice(i,1);continue;}
+    if(p.age>=p.life)continue;
+    particles[live++]=p;
     const drag=Math.pow(p.drag,dt);
     p.vx*=drag;
     p.vy=p.vy*drag+p.gravity*dt;
@@ -141,6 +146,7 @@ function step(now) {
     right=Math.max(right,p.x+radius,tailX+radius);
     bottom=Math.max(bottom,p.y+radius,tailY+radius);
   }
+  particles.length=live;
   ctx.globalAlpha=1;
   ctx.globalCompositeOperation='source-over';
   if(particles.length)painted=[left,top,right-left,bottom-top];
@@ -152,12 +158,12 @@ function clearPainted() {
 }
 export function burst(x,y,{count=24,colors=palettes.oro,kind='spark',speed=[2,7],angle=[0,Math.PI*2],gravity=.12,life=[550,1100],size=[2,5],drag=.975,spread=0}={}) {
   if(!lively()||document.hidden||!Number.isFinite(x)||!Number.isFinite(y)||!surface())return;
+  count=Math.min(Math.ceil(count*density),Math.max(0,Math.round(900*density)-particles.length));
   for(let i=0;i<count;i++) {
     const a=rand(...angle), v=rand(...speed);
     particles.push({x:x+rand(-spread,spread),y:y+rand(-spread,spread),vx:Math.cos(a)*v,vy:Math.sin(a)*v,gravity,drag,kind,
       color:pick(colors),size:rand(...size),life:rand(...life),age:0,spin:rand(-.25,.25),rot:rand(0,6.3),phase:rand(0,6.3)});
   }
-  if(particles.length>1400)particles.splice(0,particles.length-1400);
   if(!raf){clock=performance.now();raf=requestAnimationFrame(step);}
 }
 function clearParticles() {
@@ -257,10 +263,15 @@ export function travel(el,rects,{duration=440,arc=0,lift=1.14,host='',scope,arri
   frames.push({transform:place(rects[0],lift,4),offset:.1/legs});
   rects.slice(1).forEach((r,i)=>{
     const from=rects[i], start=i/legs, span=1/legs;
-    if(arc) frames.push({transform:`translate(${(from.left+r.left)/2}px,${(from.top+r.top)/2-arc}px) scale(${lift*1.06})`,offset:start+span*.5});
+    if(arc)for(let k=1;k<10;k++){
+      const t=k/10,curve=4*t*(1-t);
+      const x=from.left+(r.left-from.left)*t,y=from.top+(r.top-from.top)*t;
+      const begin=i===0?.1:0,end=i===legs-1?.84:.96;
+      frames.push({transform:place({left:x,top:y},lift*(1+.06*curve),4+(arc-4)*curve),offset:start+span*(begin+(end-begin)*t)});
+    }
     frames.push({transform:place(r,lift,i===legs-1?2:4),offset:start+span*(i===legs-1?.84:.96)});
   });
-  frames.push({transform:place(end,.96),offset:.93},{transform:place(end),offset:1});
+  frames.push({transform:place(end,.96),offset:1-.07/legs},{transform:place(end),offset:1});
   frames.sort((a,b)=>a.offset-b.offset);
   const animation=box.animate(frames,{duration:duration*legs+120,easing:'cubic-bezier(.3,.6,.25,1)',fill:'both'});
   return track({scope,arrival,animations:[animation],elements:[box]});
@@ -272,9 +283,9 @@ export function vanish(rect,content,{host='',delay=0,duration=620,drift=-26}={})
   const box=ghostBox(rect,content,host);
   const turn=rand(-28,28);
   box.animate([
-    {transform:place(rect),opacity:1,filter:'blur(0) brightness(1)'},
-    {transform:place(rect,1.22,8)+` rotate(${turn/3}deg)`,opacity:1,filter:'blur(0) brightness(1.5)',offset:.3},
-    {transform:place(rect,.4,-drift)+` rotate(${turn}deg)`,opacity:0,filter:'blur(4px) brightness(2)'}
+    {transform:place(rect),opacity:1},
+    {transform:place(rect,1.22,8)+` rotate(${turn/3}deg)`,opacity:1,offset:.3},
+    {transform:place(rect,.4,-drift)+` rotate(${turn}deg)`,opacity:0}
   ],{duration,delay,easing:'cubic-bezier(.3,.1,.3,1)',fill:'both'}).finished.catch(()=>{}).finally(()=>box.remove());
 }
 
@@ -378,10 +389,19 @@ function startFlight({face,back='',from,to,duration=640,flip=false,arrival,scope
   const x0=from.left+from.width/2-to.width/2, y0=from.top+from.height/2-to.height/2;
   const x1=to.left, y1=to.top, lift=rise??Math.max(36,Math.hypot(x1-x0,y1-y0)*.22);
   const spin=tilt||rand(-14,14), end=shrink?.94:1;
+  // Precompute a curved path. No layout reads or JavaScript during the flight.
+  const peak=Math.max(Math.min(y0,y1)-lift,Math.hypot(to.width,to.height)*(s0+1)*.28-to.height/2+2);
+  const path=Array.from({length:13},(_,i)=>{
+    const t=(i+1)/14,curve=4*t*(1-t);
+    const x=x0+(x1-x0)*t;
+    const y=peak+((t<.5?y0-6:y1)-peak)*(1-curve);
+    const scale=s0*1.05*(1-t)+end*t+.06*(s0+1)*curve;
+    return {transform:`translate(${x}px,${y}px) rotate(${-spin*(1-t)+rest*t+spin*curve}deg) scale(${scale})`,offset:.08+.82*t};
+  });
   const animation=el.animate([
     {transform:`translate(${x0}px,${y0}px) rotate(${hold?0:-spin}deg) scale(${s0})`,opacity:hold?1:0},
     {transform:`translate(${x0}px,${y0-6}px) rotate(${-spin}deg) scale(${s0*1.05})`,opacity:1,offset:.08},
-    {transform:`translate(${(x0+x1)/2}px,${Math.max(Math.min(y0,y1)-lift,Math.hypot(to.width,to.height)*(s0+1)*.28-to.height/2+2)}px) rotate(${spin/2}deg) scale(${(s0+1)/2*1.12})`,offset:.52},
+    ...path,
     {transform:`translate(${x1}px,${y1}px) rotate(${rest}deg) scale(${end})`,opacity:1,offset:.9},
     {transform:`translate(${x1}px,${y1}px) rotate(${rest}deg) scale(${end})`,opacity:shrink?0:1}
   ],{duration,delay,easing:'cubic-bezier(.35,.6,.25,1)',fill:'both'});

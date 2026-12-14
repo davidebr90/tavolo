@@ -53,7 +53,7 @@ export async function handle(request, operation, read, commit,adminOffice=null) 
       const roomName=typeof data?.roomName==='string'?data.roomName.trim():'';
       if(roomName.length>48)throw Error('Il nome della stanza può avere al massimo 48 caratteri.');
       room=create(data?.game,name,token,data?.options,markup,roomName||undefined);
-      if(officeNumber(data.office)){
+      if(room.game.playerCount!==1&&officeNumber(data.office)){
         room.office=data.office;
         room.creator=token;
       }
@@ -70,6 +70,7 @@ export async function handle(request, operation, read, commit,adminOffice=null) 
     else if(!(!operation && ['GET','POST'].includes(request.method))) return answer({error:'Operazione non disponibile.'},405);
     // `?guarda` reads the room as a spectator: no seat is needed and nothing can be changed.
     const watching=request.method==='GET' && !operation && new URL(request.url).searchParams.has(spectator);
+    if(watching&&room.game.playerCount===1)return answer({error:'Partita personale.'},403);
     const viewer=watching?spectator:token;
     if(request.method==='GET') {
       const tag='"'+version+'.'+roomViewTag(room,viewer)+'"';

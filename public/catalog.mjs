@@ -1,4 +1,8 @@
 const entries = {
+  klondike:{name:'Solitario Klondike',solo:true,category:'Carte',color:'mint',players:['Tu'],seats:[1],
+    desc:'Alterna i colori e porta i quattro semi dall’asso al re.',source:['Klondike · Regole','https://bicyclecards.com/how-to-play/solitaire']},
+  golf:{name:'Solitario Golf',solo:true,category:'Carte',color:'blue',players:['Tu'],seats:[1],
+    desc:'Sali o scendi di un valore per liberare le sette colonne.',source:['Golf · Regole','https://en.wikipedia.org/wiki/Golf_(patience)']},
   'sette-mezzo':{name:'Sette e mezzo',category:'Carte',color:'peach',players:['Punta','Banco'],seats:[2,3,4,5,6],
     desc:'Sfida il banco, chiedi carta e fermati prima di sballare.',source:['Sette e mezzo · Regole','https://www.agimeg.it/guida-gratta-e-vinci/sette-e-mezzo/']},
   stoppa:{name:'Stoppa',category:'Carte',color:'sand',players:['Posto 1','Posto 2'],seats:[4,3],
@@ -91,7 +95,7 @@ const entries = {
 
 // From trick-taking to betting, then boards with pieces, then the other games.
 const order=[
-  'scopa','briscola','tressette','scala40','burraco','uno','sette-mezzo','stoppa','poker-italiano','texas-holdem','memory',
+  'scopa','briscola','tressette','scala40','burraco','uno','sette-mezzo','stoppa','poker-italiano','texas-holdem','memory','klondike','golf',
   'chess','dama','reversi','go','backgammon','four','nim',
   'naval','tris','dots','volti','intrecci'
 ];

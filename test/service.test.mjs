@@ -100,8 +100,14 @@ test('36 concurrent rooms isolate players and state for every game',async ()=>{
   await Promise.all(Array.from({length:36},async (_,i)=>{
     const r=room(),a=token(),b=token(),game=games[i%games.length];
     assert.equal((await r.call(a,null,{game,name:'Giocatore '+i}))[1].game.id,game);
-    assert.equal((await r.call(b,'join',{name:'Ospite'}))[1].version,1);
-    assert.deepEqual(r.state(a).players,['Giocatore '+i,'Ospite']);
+    if(['klondike','golf'].includes(game)){
+      assert.equal((await r.call(b,'join',{name:'Ospite'}))[0],409);
+      assert.deepEqual(r.state(a).players,['Giocatore '+i]);
+      assert.throws(()=>r.state('guarda'),/personale/);
+    }else{
+      assert.equal((await r.call(b,'join',{name:'Ospite'}))[1].version,1);
+      assert.deepEqual(r.state(a).players,['Giocatore '+i,'Ospite']);
+    }
     assert.equal((await r.call(token(),null))[0],409);
   }));
 });

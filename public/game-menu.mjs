@@ -27,7 +27,7 @@ export function roomList(mode,seen,unavailable,current,escape){
     const game=s.game.id==='scopa'&&s.maxPlayers===4?'Scopone scientifico':catalog[s.game.id].name;
     const free=s.maxPlayers-s.players.length;
     const text=saving?(s.savedAt?when(s.savedAt)+' · '+(s.canRestore?'Posizione salvata':'Stato attuale'):'Automatico · '+roomStatus(s).label):
-      s.players.length+'/'+s.maxPlayers+' posti · '+(free?free+(free===1?' libero':' liberi'):roomStatus(s).label);
+      s.maxPlayers===1?roomStatus(s).label:s.players.length+'/'+s.maxPlayers+' posti · '+(free?free+(free===1?' libero':' liberi'):roomStatus(s).label);
     const title=(s.roomName?s.roomName+' · ':'')+game;
     const restore=saving&&s.canRestore;
     const label=restore?'Carica':code===current?'Torna al tavolo':'Apri';

@@ -216,7 +216,7 @@ export function submit(room,token,message) {
     if(restarted) room.receipts[seat(room,token)+':'+message.id]=room.version;
     return true;
   }
-  if(room.closed || room.game.result!==null) throw Error('La partita è terminata.');
+  if(room.closed || (room.game.result!==null&&!(capacity(room)===1&&action?.type==='restart'))) throw Error('La partita è terminata.');
   const moved=movedSeats(room);
   if(action?.computerSeat!==undefined) {
     assignComputer(room,side,action.computerSeat);
@@ -240,6 +240,7 @@ export function snapshot(room,token) {
   const watching=token===spectator, side=watching?0:seat(room,token);
   const maxPlayers=capacity(room), game=view(room.game,side);
   if(watching) {
+    if(maxPlayers===1)throw Error('Partita personale.');
     if(Array.isArray(game.hand))game.hand=[];
     for(const [key,empty] of [['moves',[]],['takes',{}],['playable',[]],['discards',[]],['legal',{}],['mine',null]])if(key in game)game[key]=empty;
     if('drawn' in game)game.drawn=false;

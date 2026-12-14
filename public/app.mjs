@@ -3,6 +3,7 @@ import {officeControls,officeHome,currentOffice,registerOffice} from './offices.
 import {salonTable,salonArt,faces,traits} from './salon.mjs';
 import {installTableMenu} from './table-menu.mjs';
 import {commands,roomList,checkpointTime} from './game-menu.mjs';
+import {soloId,solitaire,bindSolo,setupSolo,soloRects,animateSolo} from './solitaire.mjs';
 import {traditionalGame,traditionalTable,traditionalLog} from './traditional-table.mjs';
 import {clubIds,clubTable} from './club-table.mjs';
 const selection=new Set(),groups=[];
@@ -276,6 +277,7 @@ function accept(next,{joining=false,reconnect=false}={}) {
   cancelCardGesture();
   clearBoardDrag();
   const consecutive=previousRoom&&next.version===previousRoom.version+1;
+  const soloFrom=soloId(next.game.id)&&consecutive&&!reconnect&&next.game.moves>0?soloRects():null;
   const transition=reconnect?null:cardTransition(state,next,joining);
   const cardOrigins=transition?cardSnapshot():null;
   const pokerOrigins=!reconnect&&isPoker(next.game.id)&&(joining||state?.version===next.version-1)?pokerSnapshot():null;
@@ -298,6 +300,8 @@ function accept(next,{joining=false,reconnect=false}={}) {
   seenRooms.set(code,next);
   fresh={version:!reconnect&&consecutive?next.version:-1,at:performance.now(),prev:previousRoom?.game??null};
   render();
+  const soloBoard=app.querySelector('.solo');
+  if(soloBoard&&(joining||consecutive)&&!reconnect)animateSolo(soloBoard,soloFrom,next.game.result===0&&previousRoom?.game.result!==0);
   if(oldHand)cardsUI.settle(oldHand);
   if(incoming&&!reconnect&&consecutive)showStrike(incoming);
   cardTiming.landed=cardTiming.cleared=0;
@@ -332,7 +336,7 @@ function accept(next,{joining=false,reconnect=false}={}) {
   if(!reconnect&&consecutive) {
     const effects=moveEffects(previousRoom,next);
     playSounds(effects,previousRoom,next,transition);
-    playEffects(effects,previousRoom,next,boardOrigins);
+    if(!soloBoard)playEffects(effects,previousRoom,next,boardOrigins);
   }
   draggedMove=false;
   scheduleBot();
@@ -515,6 +519,21 @@ function enterDialog() {
     location.assign('/?stanza='+target);
   });
 }
+async function startSolitaire(id,button){
+  if(button.disabled)return;
+  button.disabled=true;
+  const room=random(12),seat=random(32);
+  try{
+    const next=await api('',{game:id,name:'Io',options:{players:1}},room,seat);
+    code=room;token=seat;watching=false;chatOpen=false;
+    localStorage.setItem('tavolo:'+code,token);
+    profileAdd(code,token);
+    history.replaceState({},'',href());
+    setConnected(true);
+    accept(next,{joining:true});
+    live();
+  }catch(e){button.disabled=false;toast(e.message);}
+}
 function nameDialog(gameId,{rival}={}) {
   let room=code??random(12), seat=token??random(32);
   dialogForm(gameId?'Crea partita · '+catalog[gameId].name:'Entra nella partita','Il tuo nickname',gameId?'Crea partita':'Entra',async name=>{
@@ -617,6 +636,8 @@ function art(id) {
     case 'tris': return scene('tris','<svg viewBox="0 0 96 96" aria-hidden="true"><path class="grid" d="M33 6v84M63 6v84M6 33h84M6 63h84"/><path class="x" pathLength="1" d="M12 12l14 14M26 12 12 26"/><circle class="o" pathLength="1" cx="48" cy="48" r="9"/><path class="x" pathLength="1" d="M70 70l14 14M84 70 70 84"/></svg>');
     case 'burraco': return scene('fan poker','<i>5♣</i><i>6♣</i><i>7♣</i>');
     case 'scala40': return scene('fan poker','<i>Q♣</i><i>Q♦</i><i>Q♠</i>');
+    case 'klondike':return scene('fan poker','<i>♠</i><i>♥</i><i>A</i>');
+    case 'golf':return scene('fan poker','<i>6</i><i>7</i><i>8</i>');
     case 'sette-mezzo':return scene('fan poker','<i>7</i><i>½</i><i>R</i>');
     case 'stoppa':return scene('fan poker','<i>A</i><i>6</i><i>7</i>');
     case 'tressette':
@@ -639,10 +660,10 @@ function lobby() {
   const nav='<nav class="dashboard-nav" aria-label="Menu Home"><a href="/?vista=uffici" '+(directory?'aria-current="page"':'')+'>Uffici</a><a href="/?vista=partite" '+(dashboard?'aria-current="page"':'')+'>Le mie partite</a><a href="/?vista=giochi" '+(!dashboard&&!directory?'aria-current="page"':'')+'>Giochi</a></nav>';
   if(directory)return nav+officeHome();
   if(dashboard) return nav+'<section class="catalog"><div class="section-head"><div><span class="eyebrow">Le tue partite</span><h1>Partite <em>in corso</em></h1><p>Riprendi una partita o controlla a chi tocca.</p>'+profileHint()+'</div><a class="primary" href="/?vista=giochi">'+icon('plus')+'Nuova partita</a></div><label class="room-filter"><input type="checkbox" id="attention-only" '+(attentionOnly?'checked':'')+'> Solo partite da seguire</label><div id="saved-rooms"></div></section>';
-  return nav+'<section class="catalog" aria-labelledby="catalog-title"><div class="section-head"><div><span class="eyebrow">Ufficio '+currentOffice+' · '+Object.keys(catalog).length+' giochi</span><h1 id="catalog-title">Scegli il <em>gioco</em></h1><p>Le partite sono visibili ai membri dell’ufficio.</p></div><span>Da 2 a 10 giocatori secondo il gioco</span></div>'+
+  return nav+'<section class="catalog" aria-labelledby="catalog-title"><div class="section-head"><div><span class="eyebrow">Ufficio '+currentOffice+' · '+Object.keys(catalog).length+' giochi</span><h1 id="catalog-title">Scegli il <em>gioco</em></h1><p>I solitari sono personali. Le altre partite sono visibili nell’ufficio.</p></div><span>Da 1 a 10 giocatori secondo il gioco</span></div>'+
     '<div class="catalog-tools"><label class="game-search">'+icon('search')+'<input type="search" id="game-search" aria-label="Cerca un gioco" aria-keyshortcuts="/" placeholder="Cerca un gioco…" value="'+escape(gameQuery)+'"><kbd aria-hidden="true">/</kbd></label><div class="game-filters" role="group" aria-label="Tipo di gioco">'+Object.entries(gameFilters).map(([key,label])=>'<button class="outline" type="button" data-filter="'+key+'" aria-pressed="'+(gameFilter===key)+'">'+label+'</button>').join('')+'</div></div>'+
     '<p class="empty-rooms" id="catalog-empty" role="status" hidden>Nessun gioco trovato.</p><div class="cards">'+Object.entries(catalog).map(([id,g],i)=>
-    '<article class="card" data-game="'+id+'" style="--i:'+i+'"><div class="art '+g.color+'" aria-hidden="true">'+art(id)+'</div><div class="card-body"><h2>'+g.name+'</h2><p>'+g.desc+'</p><div class="card-actions"><button class="primary" data-create="'+id+'" aria-label="Crea partita · '+g.name+'">'+icon('plus')+'Crea partita</button><button class="outline card-computer" data-create="'+id+'" data-rival="computer" aria-label="Gioca a '+g.name+' contro il computer">'+icon('cpu')+'Computer</button><button class="link" data-info="'+id+'" aria-label="Regole di '+g.name+'">'+icon('book')+'Regole</button></div></div></article>').join('')+'</div></section>';
+    '<article class="card" data-game="'+id+'" style="--i:'+i+'"><div class="art '+g.color+'" aria-hidden="true">'+art(id)+'</div><div class="card-body"><h2>'+g.name+'</h2><p>'+g.desc+'</p><div class="card-actions">'+(g.solo?'<button class="primary" data-create="'+id+'">'+icon('board')+'Gioca da solo</button>':'<button class="primary" data-create="'+id+'" aria-label="Crea partita · '+g.name+'">'+icon('plus')+'Crea partita</button><button class="outline card-computer" data-create="'+id+'" data-rival="computer" aria-label="Gioca a '+g.name+' contro il computer">'+icon('cpu')+'Computer</button>')+'<button class="link" data-info="'+id+'" aria-label="Regole di '+g.name+'">'+icon('book')+'Regole</button></div></div></article>').join('')+'</div></section>';
 }
 const gameFilters={all:'Tutti',cards:'Carte',board:'Con pezzi',quick:'Altri'};
 let gameQuery='',gameFilter='all',attentionOnly=false;
@@ -699,7 +720,7 @@ function paintRooms() {
       const turn=s.closeRequest==null&&seatHasTurn(s,i);
       return '<li class="room-person">'+icon('profile')+'<span class="person-name">'+displayNickname(name,s.playerMarkup?.[i])+'</span>'+(i===s.side?' <em>Tu</em>':'')+(turn?' <em>Di turno</em>':'')+'</li>';
     }).join(''):'';
-    const seats=s?'<div class="room-seats"><span>Giocatori <b>'+s.players.length+' / '+capacity+'</b></span>'+
+    const seats=capacity===1?'<div class="room-seats"><span>'+(s.game.deck==='italiano'?'Italiane · 40 carte':'Poker · 52 carte')+'</span><b>'+s.game.moves+(s.game.moves===1?' mossa':' mosse')+'</b></div>':s?'<div class="room-seats"><span>Giocatori <b>'+s.players.length+' / '+capacity+'</b></span>'+
       (active&&free?'<small>'+free+(free===1?' posto libero':' posti liberi')+'</small>':'')+'</div><ul class="room-people">'+people+'</ul>':'';
     const remove=status.tone==='done'||unavailable.has(key);
     const action=remove?'<button class="link" data-dismiss="'+key+'">Rimuovi</button>':
@@ -856,6 +877,7 @@ function banner(s) {
   // Between two poker hands the turn only says who deals the next one.
   if(isPoker(g.id)&&g.phase==='complete') return g.turn===me?['green','Mano conclusa · distribuisci la prossima']:['neutral','Mano conclusa · '+s.players[g.turn]+' distribuisce la prossima'];
   if(g.id==='naval'&&!s.spectator)return g.turn===me?['green','Tocca una casella nemica per sparare']:['neutral','Difesa · Attendi il tiro avversario'];
+  if(soloId(g.id))return ['green','Solitario · '+(g.deck==='poker'?'52 carte':'40 carte')];
   if(g.turn===me) return ['green',g.check?'Tocca a te · Sei sotto scacco':'Tocca a te'];
   if(s.bots?.[g.turn]) return ['red',(s.players[g.turn]==='Computer'?'Il computer':s.players[g.turn])+' sta pensando…'];
   return ['red','Turno di '+s.players[g.turn]];
@@ -1256,7 +1278,7 @@ function ensureDeck(deck) {
     return {};
   }).then(cards=>{
     deckCache.set(deck,deckImages(cards));
-    if(game()?.id==='uno'?deck==='uno':['scopa','briscola','tressette','stoppa','sette-mezzo'].includes(game()?.id)&&deck===scopaDeck)render();
+    if(game()?.id==='uno'?deck==='uno':['scopa','briscola','tressette','stoppa','sette-mezzo','klondike','golf'].includes(game()?.id)&&deck===scopaDeck)render();
   }).finally(()=>loadingDecks.delete(deck));
 }
 app.addEventListener('change',event=>{
@@ -1613,6 +1635,7 @@ function openPokerBet() {
 }
 // Deck choice and reading aids, shown beside the turn banner.
 function cardTools(g,inMenu=false) {
+  if(soloId(g.id))return '';
   if(isPoker(g.id)||clubIds.includes(g.id))return '';
   const deck=traditionalGame(g.id)||g.id==='scopa'||g.id==='briscola'?'<label class="card-deck-picker">Mazzo <select id="'+(inMenu?'room-card-deck':'scopa-deck')+'">'+
     Object.entries(scopaDecks).map(([id,name])=>'<option value="'+id+'" '+(id===scopaDeck?'selected':'')+'>'+name+'</option>').join('')+'</select></label>':'';
@@ -1862,6 +1885,10 @@ function movePanel(g) {
     '</tbody></table></div><button class="outline move-copy" type="button" data-action="copy-moves">'+icon('copy')+'Copia mosse</button>':empty+'<p class="move-empty">'+hint+'</p>')+'</section>';
 }
 function gameTable(g) {
+  if(soloId(g.id)){
+    if(g.deck==='italiano')ensureDeck(scopaDeck);
+    return solitaire(g,playingCard);
+  }
   if(traditionalGame(g.id)){
     ensureDeck(scopaDeck);
     return traditionalTable(state,{escape,active:acting(),playingCard,cardHints,cardFace});
@@ -1926,7 +1953,7 @@ function room() {
   const asked=s.rematch??[];
   const others=asked.filter(i=>i!==s.side).map(i=>s.players[i]);
   const humans=(s.bots??[]).filter(bot=>!bot).length, alone=humans===1;
-  const again=g.result===null||s.closed||s.spectator||!Array.isArray(s.rematch)?'':asked.includes(s.side)?
+  const again=capacity===1||g.result===null||s.closed||s.spectator||!Array.isArray(s.rematch)?'':asked.includes(s.side)?
     '<div class="closure-notice rematch" role="status">Rivincita richiesta. In attesa '+(capacity>2?'degli altri giocatori ('+asked.length+' di '+humans+').':'dell’avversario.')+'</div>':
     '<div class="closure-notice rematch"><span role="status">'+(others.length?escape(others.join(', '))+(others.length>1?' vogliono':' vuole')+' la rivincita.':alone?'Partita conclusa. Vuoi la rivincita contro il computer?':'Partita conclusa. Volete giocare ancora?')+'</span><div><button class="primary" data-action="rematch" '+disabled+'>'+icon('redo')+'Rivincita</button></div></div>';
   const canInvite=free>0&&!s.spectator&&!s.closed&&g.result===null&&s.closeRequest==null;
@@ -1944,21 +1971,21 @@ function room() {
   };
   const waiting=free>0&&!s.closed;
   const board=tab!=='play'||waiting?'':gameTable(g);
-  return '<div id="room-commands" class="room-title phase-header"><div class="room-identity"><div class="room-heading"><span class="room-thumbnail '+meta.color+'" aria-hidden="true"><span>'+art(g.id)+'</span></span><div><h1>'+gameTitle(g.id,capacity,g.variant)+'</h1>'+
-    '<div class="room-byline">'+(s.office?'Ufficio '+s.office+' · ':'')+(s.roomName?'<strong>'+escape(s.roomName)+'</strong>':'')+'<span>'+s.players.length+' / '+capacity+' giocatori</span>'+
+  return '<div id="room-commands" class="room-title phase-header'+(capacity===1?' solo-room':'')+'"><div class="room-identity"><div class="room-heading"><span class="room-thumbnail '+meta.color+'" aria-hidden="true"><span>'+art(g.id)+'</span></span><div><h1>'+gameTitle(g.id,capacity,g.variant)+'</h1>'+
+    '<div class="room-byline">'+(s.office?'Ufficio '+s.office+' · ':'')+(s.roomName?'<strong>'+escape(s.roomName)+'</strong>':'')+(capacity===1?'<span>Solitario</span>':'<span>'+s.players.length+' / '+capacity+' giocatori</span>')+
     (s.level!=null&&s.bots?.some(Boolean)?'<span>Computer · livello '+['facile','normale','difficile'][s.level]+'</span>':'')+(s.spectator?'<span class="watching-pill">'+icon('eye')+'Stai guardando</span>':'')+
     (canInvite?'<span>'+free+(free===1?' posto libero':' posti liberi')+'</span>':'')+'</div></div></div>'+(tab==='rules'?invite:'')+'</div>'+
     '<div class="room-tools"><div class="tabs" role="tablist" aria-label="Partita e regole"><button id="tab-play" role="tab" aria-controls="tabpanel" aria-selected="'+(tab==='play')+'" tabindex="'+(tab==='play'?0:-1)+'" data-tab="play">'+icon('board')+'Partita</button><button id="tab-rules" role="tab" aria-controls="tabpanel" aria-selected="'+(tab==='rules')+'" tabindex="'+(tab==='rules'?0:-1)+'" data-tab="rules">'+icon('book')+'Regole</button></div>'+
     '<div class="room-actions" role="group" aria-label="Comandi della partita">'+
     (hasMoveHistory?'<button class="outline" data-action="moves" aria-expanded="'+showMoves+'">'+icon('history')+'Mosse</button>':'')+
-    '<button class="outline" id="chat-toggle" data-action="chat" aria-expanded="'+chatOpen+'">'+chatLabel(s)+'</button>'+
-    (!s.closed?'<button class="outline watch-link" data-action="watch-link" aria-label="Copia il link per chi vuole solo guardare" title="Copia il link per chi vuole solo guardare">'+icon('eye')+'<span>Spettatori</span></button>':'')+
+    (capacity===1?'':'<button class="outline" id="chat-toggle" data-action="chat" aria-expanded="'+chatOpen+'">'+chatLabel(s)+'</button>')+
+    (!s.closed&&capacity>1?'<button class="outline watch-link" data-action="watch-link" aria-label="Copia il link per chi vuole solo guardare" title="Copia il link per chi vuole solo guardare">'+icon('eye')+'<span>Spettatori</span></button>':'')+
     (!s.closed&&!s.spectator&&g.result===null&&s.closeRequest==null?'<button class="link close-game" data-action="close-game" aria-label="Chiudi partita" title="Chiudi partita" '+disabled+'>'+icon('close')+'<span>Chiudi partita</span></button>':'')+'</div></div>'+
-    (mobileRoom.matches?commands(s):'')+'<nav class="compact-room-settings" aria-label="Navigazione e preferenze"><button class="outline" data-action="profile">'+icon('profile')+'Profilo</button><button class="outline" data-action="room-effects" aria-pressed="'+(fx.motionLevel()==='full')+'" '+(fx.systemReduced()?'disabled title="Movimento ridotto dalle impostazioni di sistema"':'')+'><span aria-hidden="true">✦</span> Effetti visivi</button>'+(cards&&g.id!=='memory'?cardTools(g,true):'')+'</nav></div>'+
+    (mobileRoom.matches?commands(s):'')+'<nav class="compact-room-settings" aria-label="Navigazione e preferenze"><button class="outline" data-action="profile">'+icon('profile')+'Profilo</button><button class="outline" data-action="room-effects" aria-pressed="'+(fx.motionLevel()==='full')+'" '+(fx.systemReduced()?'disabled title="Movimento ridotto dalle impostazioni di sistema"':'')+'><span aria-hidden="true">✦</span> Effetti visivi</button>'+(cards&&capacity>1&&g.id!=='memory'?cardTools(g,true):'')+'</nav></div>'+
     closure+again+'<div class="room-layout'+(dock?' has-dock':'')+(tab==='play'&&!s.spectator&&seatHasTurn(s,s.side)&&!pending?' your-turn':'')+'">'+
     '<div id="tabpanel" role="tabpanel" aria-labelledby="tab-'+tab+'"'+(mobileRoom.matches&&dock?' inert':'')+'>'+(tab==='rules'?rules(g.id,tabChanged):waiting?waitingRoom(s,free,disabled,invite):
     '<div class="match" data-game-id="'+g.id+'"'+(elapsedStyle()?' style="'+elapsedStyle()+'"':'')+'>'+
-    '<div class="banner-row"><div class="banner '+tone+'" role="status"><i></i>'+bannerText(s,tone,wording)+'</div>'+(cards&&g.id!=='memory'?'<button class="outline quick-info" data-summary aria-haspopup="dialog">Dettagli</button>':'')+(g.id==='chess'?chessStyleButton(s,connected):cards&&g.id!=='memory'?cardTools(g):'')+'</div>'+
+    '<div class="banner-row"><div class="banner '+tone+'" role="status"><i></i>'+bannerText(s,tone,wording)+'</div>'+(cards&&capacity>1&&g.id!=='memory'?'<button class="outline quick-info" data-summary aria-haspopup="dialog">Dettagli</button>':'')+(g.id==='chess'?chessStyleButton(s,connected):cards&&g.id!=='memory'?cardTools(g):'')+'</div>'+
     pass+turnNotes(s,acting()).map(note=>'<p class="subnote turn-note" role="status">'+escape(note)+'</p>').join('')+
     (cards?board:around?'<div class="duel"><div class="players top">'+plate(1-s.side)+'</div><div class="duel-board">'+board+'</div><div class="players bottom">'+plate(s.side)+'</div>'+actions+'</div>':
       '<div class="players">'+Array.from({length:capacity},(_,i)=>plate(i)).join('')+'</div>'+board)+
@@ -2042,7 +2069,10 @@ function render() {
   updateTitle();
   const again=app.querySelector('.rematch');
   if(again)app.querySelector('.meld-hand + .club-actions,.table-uno .card-moves,.table-briscola .hand,.trick-table .hand,.trad-actions')?.append(again);
-  if(state)cardsUI.measure();
+  if(state&&!soloId(state.game.id))cardsUI.measure();
+  const sol=app.querySelector('.solo');
+  if(sol&&state.closed)sol.querySelectorAll('button').forEach(b=>b.disabled=true);
+  else if(sol)bindSolo(sol,state.game,()=>connected&&!pending&&!state.closed&&!state.spectator,send,reset=>setupSolo(state.game,modal,showModal,send,reset));
   
   if(!state&&!code)filterCatalog();
   if(state&&chatOpen&&!document.hidden){
@@ -2321,7 +2351,8 @@ function cancelCardGesture() {
   syncGrabCursor();
 }
 function overCardTable(zone,x,y) {
-  return zone.contains(document.elementFromPoint(x,y));
+  const r=zone.getBoundingClientRect();
+  return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom&&!modal.open;
 }
 app.addEventListener('pointerdown',event=>{
   const source=event.target.closest('[data-hand]:enabled,[data-pick]:enabled');
@@ -2346,6 +2377,7 @@ window.addEventListener('pointermove',event=>{
     if(!d.source.isConnected){cancelCardGesture();return;}
     if(d.source.hasPointerCapture?.(d.id)===false&&event.buttons)d.source.setPointerCapture(d.id);
     const box=d.source.getBoundingClientRect();
+    d.hw=box.width/2;d.hh=box.height/2;
     d.ghost=d.source.cloneNode(true);
     d.ghost.removeAttribute('data-hand');
     d.ghost.inert=true;
@@ -2363,7 +2395,7 @@ window.addEventListener('pointermove',event=>{
     d.frame=0;
     const over=overCardTable(d.zone,d.x,d.y);
     d.zone.classList.toggle('card-drop-hover',over);
-    const hw=d.ghost.offsetWidth/2,hh=d.ghost.offsetHeight/2;
+    const {hw,hh}=d;
     const cx=Math.max(hw+4,Math.min(innerWidth-hw-4,d.x));
     const cy=Math.max(hh+4,Math.min(innerHeight-hh-4,d.y));
     d.ghost.style.transform='translate('+cx+'px,'+cy+'px) translate(-50%,-50%)';
@@ -2562,6 +2594,7 @@ app.addEventListener('click',async e=>{
     paintRooms();
     return;
   }
+  if(d.create&&soloId(d.create)){startSolitaire(d.create,b);return;}
   if(d.create)nameDialog(d.create,{rival:d.rival});
   if(d.info)showModal(rules(d.info));
   if(d.hand!==undefined&&acting()&&e.detail<2)playHand(d.hand);

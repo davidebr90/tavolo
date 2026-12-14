@@ -1,6 +1,17 @@
 // Rule cards for the Regole tab. Each section is [title, text or list, kind].
 // kind 'warn' marks penalties and special cases, 'tip' marks strategy advice.
 export const guides={
+  klondike:[
+    ['Le quattro basi','Porta ogni seme dall’asso al re. Tocca una carta e la destinazione, trascina anche una scala intera o tocca due volte una carta per mandarla alla base.'],
+    ['Le colonne','Disponi le carte in ordine decrescente alternando rosso e nero. Su uno spazio vuoto entra solo un re. Le carte coperte si girano da sole. Puoi riportare in gioco una carta dalle basi.'],
+    ['La pesca','Gira una carta alla volta e ripassa gli scarti quando finisci il mazzo. Puoi annullare fino a 50 mosse. Non tutte le distribuzioni sono risolvibili.'],
+    ['Versione italiana','Usa 40 carte. Denari e coppe sono rossi, bastoni e spade neri. Dopo il 7 vengono fante, cavallo e re. Il dorso si cambia anche a partita iniziata.']
+  ],
+  golf:[
+    ['Il percorso','Libera le sette colonne. Tocca la carta libera al fondo di una colonna se vale uno in più o uno in meno della carta centrale. Il seme è indifferente.'],
+    ['Gli estremi','L’asso si collega solo al 2, il re solo alla figura che lo precede. Con il mazzo italiano dopo il 7 vengono fante, cavallo e re.'],
+    ['Il tallone','Se non puoi giocare, pesca dal mazzo. Nessun riciclo. A mazzo esaurito puoi ancora calare carte, annullare o iniziare una nuova partita.']
+  ],
   'sette-mezzo':[
     ['Il banco gira','Parti con 100 gettoni virtuali. Ogni giocatore tiene il banco una volta. Al termine vince il saldo più alto.'],
     ['Carta o sto','Punta da 1 a 3 gettoni contro il banco. Solo la prima carta è coperta. Puoi chiedere altre carte oppure fermarti. A 7½ ti fermi automaticamente.'],

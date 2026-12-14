@@ -23,6 +23,7 @@ export function roomStatus(state) {
     return {label,tone:'done'};
   }
   if(game.result!==null) return {label:game.result==='draw'?'Pareggio':game.result===(isTeamRoom(state)?side%2:side)?'Hai vinto':'Partita conclusa',tone:'done'};
+  if(state.maxPlayers===1)return {tone:'other',label:'Solitario · In corso'};
   if(state.closeRequest!=null) return state.closeRequest===side
     ? {label:'Chiusura in attesa',tone:'waiting'} : {label:'Rispondi alla chiusura',tone:'your'};
   if(players.length<(state.maxPlayers??2)) return {label:'In attesa',tone:'waiting'};

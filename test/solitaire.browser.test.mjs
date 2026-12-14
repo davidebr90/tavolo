@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {startRoomBrowser} from '../support/mobile-browser.mjs';
+import {localRooms} from '../src/local-rooms.mjs';
+import {create} from '../src/room.mjs';
+
+test('Personal catalog, draw, undo, decks, touch drag, win and restart',{skip:!process.env.TAVOLO_BROWSER_TEST},async t=>{
+  const {origin,browser,directory}=await startRoomBrowser(t);
+  const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const errors=[];
+  p.on('pageerror',e=>{errors.push(e.message);console.log(e.message);});
+  p.setDefaultTimeout(6500);
+  await p.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  const tap=q=>p.locator(q).tap();
+  const wait=q=>p.locator(q).first().waitFor();
+  for(const id of ['klondike','golf']){
+    await p.goto(origin+'/?vista=giochi&ufficio=1');
+    await wait('[data-create='+id+']');
+    assert.equal(await p.locator('[data-create='+id+']').count(),1);
+    await tap('[data-create='+id+']');
+    await wait('.sol-stock');
+    assert.equal(await p.locator('#chat-toggle,.room-invite,.watch-link').count(),0);
+    await tap('.sol-stock');
+    await wait('[data-solo-action=undo]:enabled');
+    await p.reload();
+    await tap('[data-solo-action=undo]:enabled');
+    await wait('[data-solo-action=undo]:disabled');
+    await tap('[data-solo-action=setup]');
+    await tap('.sol-patterns [data-back=bosco]');
+    await tap('[data-sol-apply]');
+    await wait('.solo[data-back=bosco]');
+    await tap('[data-solo-action=setup]');
+    await p.locator('.sol-settings select').selectOption('italiano');
+    await tap('[data-sol-apply]');
+    await wait('.solo[data-deck=italiano] img');
+    await p.waitForTimeout(900);
+    if(process.env.SOLO_SCREEN)await p.screenshot({path:'../'+id+'40.png'});
+    assert.ok(await p.locator('.sol-face img').evaluateAll(imgs=>imgs.every(i=>i.naturalWidth>0)));
+  }
+  await p.setViewportSize({width:844,height:390});
+  const token='a'.repeat(64),code='b'.repeat(24),room=create('klondike','Io',token);
+  Object.assign(room.game,{columns:[[51],[],[],[],[],[],[]],hidden:Array(7).fill(0),stock:[],waste:[],
+    bases:Array.from({length:4},(_,i)=>Array.from({length:i===3?12:13},(_,j)=>13*i+j))});
+  localRooms(directory).save(code,room);
+  await p.evaluate(([c,t])=>localStorage.setItem('tavolo:'+c,t),[code,token]);
+  await p.goto(origin+'/?stanza='+code);
+  await wait('[data-sol="51"]');
+  await p.waitForTimeout(800);
+  const a=await p.locator('[data-sol="51"]').boundingBox(),b=await p.locator('[data-place="10"]').boundingBox();
+  const cdp=await p.context().newCDPSession(p);
+  const touch=(type,i)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:a.x+a.width/2+(b.x-a.x)*i,y:a.y+a.height/2+(b.y-a.y)*i}]});
+  await touch('touchStart',0);
+  for(let i=1;i<=8;i++)await touch('touchMove',i/8);
+  await touch('touchEnd',1);
+  await wait('.sol-bounce');
+  assert.equal(await p.evaluate(()=>getSelection().toString()),'');
+  await p.waitForFunction(()=>document.querySelector('.sol-bounce')?.getAnimations()[0]?.currentTime>480);
+  await tap('[data-solo-action=new]');
+  await tap('[data-sol-apply]');
+  await wait('.sol-stock:enabled');
+  assert.deepEqual(errors,[]);
+});
