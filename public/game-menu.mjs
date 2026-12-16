@@ -1,3 +1,4 @@
+import {officeLabel} from './offices.mjs';
 import {icon} from './icons.mjs';
 import {catalog} from './catalog.mjs';
 import {savedSeats,roomStatus} from './rooms.mjs';
@@ -10,7 +11,7 @@ export function commands(s){
     item('load','folder','Carica partita')+
     (s?.canRestore?item('restore','restore','Ripristina posizione'):'')+
     '<a href="/?vista=uffici">'+icon('rooms')+'Uffici</a>'+
-    (s?.office?'<a href="/?vista=uffici&ufficio='+s.office+'">'+icon('enter')+'Ufficio '+s.office+'</a>':'')+
+    (s?.office?'<a href="/?vista=uffici&ufficio='+s.office+'">'+icon('enter')+officeLabel(s.office)+'</a>':'')+
     item('join','link','Apri un invito')+
     item('rooms','board','Partite aperte')+
     '<a href="/?vista=partite">'+icon('history')+'Le mie partite</a>'+item('logout','close','Esci dal portale')+'</nav>';

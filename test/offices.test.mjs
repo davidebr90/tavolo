@@ -66,5 +66,9 @@ test('Only office administrators can edit persistent titles and descriptions',as
   assert.equal(items[0].title,'Pausa');
   assert.equal(items[0].description,edit.description);
   assert.deepEqual(items[0].members,['Anna','Luca']);
-  assert.equal((await send('a',{...edit,title:'',description:''})).items[0].title,'');
+  assert.ok((await send('a',{...edit,title:''})).error);
+  const create=title=>send('a',{name:'Anna',create:true,title});
+  for(const title of [undefined,'  ','Ufficio 01','  PAUSA  '])assert.ok((await create(title)).error);
+  assert.equal((await create('  Dopo   cena ')).items[1].title,'Dopo cena');
+  assert.ok((await send('a',{...edit,title:'dopo cena'})).error);
 });

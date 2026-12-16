@@ -12,7 +12,7 @@ Su telefono, usa l’icona della chat per scrivere senza uscire dalla partita. *
 
 Il Worker chiede una password comune prima di servire il sito, le risorse o le API. La sessione dura 24 ore. Usa **Esci dal portale** sui dispositivi condivisi. Il server di sviluppo su loopback è separato e non usa la password.
 
-Scegli un Ufficio o creane uno. Ogni Ufficio ha un numero, un elenco dei membri recenti e più partite simultanee. Il primo membro ne è amministratore sul browser usato per entrare. Nome e partite sono visibili agli altri utenti del portale. Le vecchie partite restano nei salvataggi personali.
+Scegli un Ufficio o creane uno. Ogni Ufficio ha un nome obbligatorio e univoco, un elenco dei membri recenti e più partite simultanee. Il primo membro ne è amministratore sul browser usato per entrare. Nome e partite sono visibili agli altri utenti del portale. Le vecchie partite restano nei salvataggi personali.
 
 Per subentrare scegli un computer nella lista delle partite in corso. L’amministratore dell’Ufficio o chi ha creato la partita può autorizzarti direttamente. Vale anche il consenso unanime dei giocatori umani. Dopo cinque minuti la richiesta scade. Chi entra conserva le carte, il punteggio e il turno di quel posto. Il ripristino della vecchia partita individuale si disattiva.
 

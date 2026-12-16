@@ -8,7 +8,9 @@ const query=new URLSearchParams(location.search);
 const number=n=>Number.isInteger(+n)&&+n>0&&+n<=9999?+n:0;
 export const currentOffice=number(query.get('ufficio'))||number(sessionStorage.getItem('office'))||1;
 const selected=number(query.get('ufficio'));
-const label=n=>'Ufficio '+String(n).padStart(2,'0');
+const names=new Map();
+const label=n=>names.get(n)||'Ufficio';
+export const officeLabel=n=>'<span data-office-title="'+n+'">'+esc(label(n))+'</span>';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const localName=()=>localStorage.getItem('office-name')||'';
 const own=code=>localStorage.getItem('tavolo:'+code);
@@ -21,7 +23,12 @@ async function call(url,token,data,admin=false){
   if(!res.ok||result.error)throw Error(result.error||'Riprova tra poco.');
   return result;
 }
-const list=(id,data)=>call('/api/offices?id='+id,key,data);
+async function list(id,data){
+  const result=await call('/api/offices?id='+id,key,data);
+  for(const o of result.items)names.set(o.id,o.title);
+  for(const el of document.querySelectorAll('[data-office-title]'))el.textContent=label(+el.dataset.officeTitle);
+  return result;
+}
 const seat=(code,token,data,admin=false)=>call('/api/rooms/'+code+'/seat',token,data,admin);
 export async function registerOffice(name,id=currentOffice,create=false,details={}){
   const data=await list(id,{name,id,create,...details});
@@ -38,12 +45,12 @@ const vote=(code,q,bot,admin=false,context='')=>`<div class="office-vote"><span>
 const editButton=o=>o.admin?'<button class="outline" data-edit-office="'+o.id+'">Modifica</button>':'';
 const description=o=>o.description?'<p class="office-description">'+esc(o.description)+'</p>':'';
 function content({items,tables}){
-  if(!selected)return `<p>Entra con il tuo nome per giocare o seguire una partita.</p><div class="office-grid">${items.map(o=>`<article><div class="office-meta">${icon('rooms')} ${o.count} ${o.count===1?'partita':'partite'} · ${o.members.length} ${o.members.length===1?'membro':'membri'}</div>${o.title?'<small>'+label(o.id)+'</small>':''}<h2>${esc(o.title||label(o.id))}</h2>${description(o)}<p>${esc(o.members.slice(0,5).join(' · ')||'Nessun membro')}</p><div class="office-links"><button class="outline" data-office="${o.id}">Entra ${icon('enter')}</button>${editButton(o)}</div></article>`).join('')}</div>`;
+  if(!selected)return `<p>Entra con il tuo nome per giocare o seguire una partita.</p><div class="office-grid">${items.map(o=>`<article><div class="office-meta">${icon('rooms')} ${o.count} ${o.count===1?'partita':'partite'} · ${o.members.length} ${o.members.length===1?'membro':'membri'}</div><h2>${esc(o.title||label(o.id))}</h2>${description(o)}<p>${esc(o.members.slice(0,5).join(' · ')||'Nessun membro')}</p><div class="office-links"><button class="outline" data-office="${o.id}">Entra ${icon('enter')}</button>${editButton(o)}</div></article>`).join('')}</div>`;
   const office=items.find(o=>o.id===selected);
   if(!office)return '<p>Ufficio non trovato.</p>';
   const heading=document.querySelector('.office-title');
   heading.querySelector('h1').textContent=office.title||label(selected);
-  heading.querySelector('.eyebrow').textContent=office.title?label(selected):'Area condivisa';
+  heading.querySelector('.eyebrow').textContent='Ufficio';
   if(!office.joined)return '<button class="primary" data-office="'+selected+'">Entra in ufficio</button>';
   sessionStorage.setItem('office',selected);
   return `${description(office)}<div class="office-members"><div><b>Membri</b> ${office.admin?' · Sei amministratore':''}<p>${esc(office.members.join(' · '))}</p></div>${editButton(office)}<a class="primary" href="/?vista=giochi&ufficio=${selected}">${icon('plus')}Nuova partita</a></div>
@@ -56,6 +63,7 @@ function content({items,tables}){
     }).join('')||'<p>Nessuna partita aperta. Scegli un gioco per iniziare.</p>'}</div>`;
 }
 export function officeControls({showModal,modal,toast,remember}){
+  if(query.get('vista')==='giochi'||query.has('stanza'))list(currentOffice).catch(()=>{});
   const notifications=document.createElement('aside');
   notifications.className='requests';
   notifications.setAttribute('aria-live','polite');
@@ -102,8 +110,8 @@ export function officeControls({showModal,modal,toast,remember}){
     if(d.office||d.editOffice){
       const edit=!!d.editOffice,create=d.office==='create';
       const office=items.find(o=>o.id===Number(d.editOffice||d.office));
-      const title=create?'Nuovo ufficio':edit?'Modifica '+label(office.id):esc(office?.title||label(+d.office));
-      const details=edit||create?`<label>Nome ufficio<input name="title" maxlength="48" placeholder="Mantieni il numero automatico" value="${esc(office?.title||'')}"></label>
+      const title=create?'Nuovo ufficio':edit?'Modifica '+esc(office.title):esc(office?.title||label(+d.office));
+      const details=edit||create?`<label>Nome ufficio<input name="title" maxlength="48" required pattern=".*[^ ]+.*" placeholder="Es. Ufficio Aurora" value="${esc(office?.title||'')}"></label>
         <label>Descrizione<textarea name="description" rows="3" maxlength="240" placeholder="Quali giochi preferite? Quando vi trovate?">${esc(office?.description||'')}</textarea></label>`:'';
       showModal(`<form class="office-form"><h2>${title}</h2>${edit?'':'<label>Il tuo nome<input name="member" required maxlength="24" autofocus value="'+esc(localName())+'"></label>'}
         ${details}<p role="alert"></p><button class="primary">${create?'Crea ed entra':edit?'Salva modifiche':'Entra'}</button></form>`);

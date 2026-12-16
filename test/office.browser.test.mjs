@@ -15,6 +15,7 @@ test('Office members find simultaneous games and take over the exact computer se
     await p.goto(origin);
     await p.locator('[data-office="'+(create?'create':'2')+'"]').tap();
     await p.locator('.office-form input[name=member]').fill(name);
+    if(create)await p.fill('[name=title]','Ufficio Aurora');
     await p.locator('.office-form button').tap();
     await p.locator('.office-members').waitFor();
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

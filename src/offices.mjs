@@ -18,20 +18,46 @@ export function summary(code,r){
     capacity:r.game.playerCount??r.game.hands?.length??2,
     requests:active?pending(r).map(({name,id,seat,time})=>({id,name,seat,time})):[]};
 }
+const clean=s=>s.normalize('NFKC').replace(/[\p{Cf}\uFE0F]/gu,'').trim().replace(/\s+/gu,' ');
+const canonical=s=>clean(s).toLocaleLowerCase('it');
+const numbered=s=>/^ufficio[\s#.-]*\d+$/i.test(s);
+function assignNames(index){
+  const used=new Set(),missing=[];
+  for(const o of Object.values(index.offices)){
+    const name=clean(o.title||'');
+    if(!name||numbered(name)||used.has(canonical(name)))missing.push(o);
+    else used.add(canonical(name));
+  }
+  const places=['Glicine','Magnolia','Girasole','Mimosa','Cedro','Lavanda','Orchidea','Papavero'];
+  let i=0;
+  for(const o of missing){
+    do{
+      const cycle=Math.floor(i/places.length);
+      o.title='Ufficio '+places[i++%places.length]+(cycle?' '+(cycle+1):'');
+    }while(used.has(canonical(o.title)));
+    used.add(canonical(o.title));
+  }
+  return missing.length>0;
+}
 export async function offices(request,read,save){
   const key=request.headers.get('Authorization')?.replace(/^Bearer /,'');
   if(!valid(key))return new Response(null,{status:401});
   const data=request.method==='POST'?await request.json().catch(()=>null):null;
   const index=read()??directory();
+  if(assignNames(index))save(index);
   let selected=Number(new URL(request.url).searchParams.get('id'));
   if(data?.action==='edit'||data?.create===true){
     const title=data.title??'',description=data.description??'';
     if(typeof title!=='string'||title.length>48||typeof description!=='string'||description.length>240)
       return ok({error:'Usa al massimo 48 caratteri per il nome e 240 per la descrizione.'});
+    const name=clean(title);
+    if(!name||name.length>48||numbered(name))return ok({error:'Scegli un nome distintivo per l’ufficio, ad esempio Ufficio Aurora.'});
+    if(Object.entries(index.offices).some(([id,o])=>(data.action!=='edit'||Number(id)!==selected)&&canonical(o.title)===canonical(name)))
+      return ok({error:'Esiste già un ufficio con questo nome. Scegline un altro.'});
     if(data.action==='edit'){
       const office=officeNumber(selected)&&index.offices[selected];
       if(!office||office.admin!==key)return ok({error:'Solo l’amministratore può modificare questo ufficio.'});
-      office.title=title.trim();
+      office.title=name;
       office.description=description.trim();
       save(index);
     }
@@ -41,7 +67,7 @@ export async function offices(request,read,save){
     if(!name||name.length>24)return ok({error:'Scegli un nome di massimo 24 caratteri.'});
     selected=data.create===true?index.next:data.id;
     if(!officeNumber(selected))return ok({error:'Numero non valido.'});
-    if(data.create===true)index.offices[index.next++]={members:{},title:data.title?.trim()||'',description:data.description?.trim()||''};
+    if(data.create===true)index.offices[index.next++]={members:{},title:clean(data.title),description:data.description?.trim()||''};
     const office=index.offices[selected];
     if(!office)return ok({error:'Ufficio non trovato.'});
     office.admin??=key;

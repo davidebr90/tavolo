@@ -1,5 +1,5 @@
 import {cardView} from './card-view.mjs';
-import {officeControls,officeHome,currentOffice,registerOffice} from './offices.mjs';
+import {officeControls,officeHome,officeLabel,currentOffice,registerOffice} from './offices.mjs';
 import {salonTable,salonArt,faces,traits} from './salon.mjs';
 import {installTableMenu} from './table-menu.mjs';
 import {commands,roomList,checkpointTime} from './game-menu.mjs';
@@ -557,7 +557,7 @@ function nameDialog(gameId,{rival}={}) {
     accept(next,{joining:true});
     live();
   },localStorage.getItem('tavolo:nickname')||localStorage.getItem('office-name')||'',true);
-  if(gameId)modal.querySelector('.form').insertAdjacentHTML('afterbegin','<label class="room-name-label" for="room-name">Ufficio '+currentOffice+' · Nome partita <input id="room-name" maxlength="48" placeholder="Facoltativo"></label>');
+  if(gameId)modal.querySelector('.form').insertAdjacentHTML('afterbegin','<label class="room-name-label" for="room-name">'+officeLabel(currentOffice)+' · Nome partita <input id="room-name" maxlength="48" placeholder="Facoltativo"></label>');
   if(gameId) {
     const counts=catalog[gameId].seats??[2];
     const description=n=>gameId==='scopa'?(n===4?'Scopone scientifico · Due coppie, posti alternati. Dieci carte ciascuno, tavolo vuoto.':'Scopa classica · Tre carte ciascuno e quattro sul tavolo.'):gameId==='briscola'&&n===4?'Due coppie a posti alternati. Si gioca una smazzata da 120 punti.':n+' posti. La partita inizia quando tutti sono entrati.';
@@ -663,7 +663,7 @@ function lobby() {
   const nav='<nav class="dashboard-nav" aria-label="Menu Home"><a href="/?vista=uffici" '+(directory?'aria-current="page"':'')+'>Uffici</a><a href="/?vista=partite" '+(dashboard?'aria-current="page"':'')+'>Le mie partite</a><a href="/?vista=giochi" '+(!dashboard&&!directory?'aria-current="page"':'')+'>Giochi</a></nav>';
   if(directory)return nav+officeHome();
   if(dashboard) return nav+'<section class="catalog"><div class="section-head"><div><span class="eyebrow">Le tue partite</span><h1>Partite <em>in corso</em></h1><p>Riprendi una partita o controlla a chi tocca.</p>'+profileHint()+'</div><a class="primary" href="/?vista=giochi">'+icon('plus')+'Nuova partita</a></div><label class="room-filter"><input type="checkbox" id="attention-only" '+(attentionOnly?'checked':'')+'> Solo partite da seguire</label><div id="saved-rooms"></div></section>';
-  return nav+'<section class="catalog" aria-labelledby="catalog-title"><div class="section-head"><div><span class="eyebrow">Ufficio '+currentOffice+' · '+Object.keys(catalog).length+' giochi</span><h1 id="catalog-title">Scegli il <em>gioco</em></h1><p>I solitari sono personali. Le altre partite sono visibili nell’ufficio.</p></div><span>Da 1 a 10 giocatori secondo il gioco</span></div>'+
+  return nav+'<section class="catalog" aria-labelledby="catalog-title"><div class="section-head"><div><span class="eyebrow">'+officeLabel(currentOffice)+' · '+Object.keys(catalog).length+' giochi</span><h1 id="catalog-title">Scegli il <em>gioco</em></h1><p>I solitari sono personali. Le altre partite sono visibili nell’ufficio.</p></div><span>Da 1 a 10 giocatori secondo il gioco</span></div>'+
     '<div class="catalog-tools"><label class="game-search">'+icon('search')+'<input type="search" id="game-search" aria-label="Cerca un gioco" aria-keyshortcuts="/" placeholder="Cerca un gioco…" value="'+escape(gameQuery)+'"><kbd aria-hidden="true">/</kbd></label><div class="game-filters" role="group" aria-label="Tipo di gioco">'+Object.entries(gameFilters).map(([key,label])=>'<button class="outline" type="button" data-filter="'+key+'" aria-pressed="'+(gameFilter===key)+'">'+label+'</button>').join('')+'</div></div>'+
     '<p class="empty-rooms" id="catalog-empty" role="status" hidden>Nessun gioco trovato.</p><div class="cards">'+Object.entries(catalog).map(([id,g],i)=>
     '<article class="card" data-game="'+id+'" style="--i:'+i+'"><div class="art '+g.color+'" aria-hidden="true">'+art(id)+'</div><div class="card-body"><h2>'+g.name+'</h2><p>'+g.desc+'</p><div class="card-actions">'+(g.solo?'<button class="primary" data-create="'+id+'">'+icon('board')+'Gioca da solo</button>':'<button class="primary" data-create="'+id+'" aria-label="Crea partita · '+g.name+'">'+icon('plus')+'Crea partita</button><button class="outline card-computer" data-create="'+id+'" data-rival="computer" aria-label="Gioca a '+g.name+' contro il computer">'+icon('cpu')+'Computer</button>')+'<button class="link" data-info="'+id+'" aria-label="Regole di '+g.name+'">'+icon('book')+'Regole</button></div></div></article>').join('')+'</div></section>';
@@ -1976,7 +1976,7 @@ function room() {
   const waiting=free>0&&!s.closed;
   const board=tab!=='play'||waiting?'':gameTable(g);
   return '<div id="room-commands" class="room-title phase-header'+(capacity===1?' solo-room':'')+'"><div class="room-identity"><div class="room-heading"><span class="room-thumbnail '+meta.color+'" aria-hidden="true"><span>'+art(g.id)+'</span></span><div><h1>'+gameTitle(g.id,capacity,g.variant)+'</h1>'+
-    '<div class="room-byline">'+(s.office?'Ufficio '+s.office+' · ':'')+(s.roomName?'<strong>'+escape(s.roomName)+'</strong>':'')+(capacity===1?'<span>Solitario</span>':'<span>'+s.players.length+' / '+capacity+' giocatori</span>')+
+    '<div class="room-byline">'+(s.office?officeLabel(s.office)+' · ':'')+(s.roomName?'<strong>'+escape(s.roomName)+'</strong>':'')+(capacity===1?'<span>Solitario</span>':'<span>'+s.players.length+' / '+capacity+' giocatori</span>')+
     (s.level!=null&&s.bots?.some(Boolean)?'<span>Computer · livello '+['facile','normale','difficile'][s.level]+'</span>':'')+(s.spectator?'<span class="watching-pill">'+icon('eye')+'Stai guardando</span>':'')+
     (canInvite?'<span>'+free+(free===1?' posto libero':' posti liberi')+'</span>':'')+'</div></div></div>'+(tab==='rules'?invite:'')+'</div>'+
     '<div class="room-tools"><div class="tabs" role="tablist" aria-label="Partita e regole"><button id="tab-play" role="tab" aria-controls="tabpanel" aria-selected="'+(tab==='play')+'" tabindex="'+(tab==='play'?0:-1)+'" data-tab="play">'+icon('board')+'Partita</button><button id="tab-rules" role="tab" aria-controls="tabpanel" aria-selected="'+(tab==='rules')+'" tabindex="'+(tab==='rules'?0:-1)+'" data-tab="rules">'+icon('book')+'Regole</button></div>'+
