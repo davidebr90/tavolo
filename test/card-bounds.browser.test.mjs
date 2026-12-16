@@ -23,13 +23,16 @@ test('Ranks, suits and selection borders fit the hand, including adjacent select
   }
   for(const game of ['scala40','burraco']){
     await open(game);
-    await page.locator('[data-club=draw]').click();
+    await page.locator('[data-stock=draw]').click();
+    await page.locator('[data-sort-hand=rank]').click();
+    assert.equal(await page.locator('[data-sort-hand=rank]').getAttribute('aria-pressed'),'true');
     const cards=page.locator('.club-card:enabled');
     await cards.nth(6).click();
     await cards.nth(7).tap();
     await cards.first().press('Enter');
     await cards.last().click();
     assert.equal(await page.locator('.club-card[aria-pressed=true]').count(),4);
+    assert.ok(await cards.last().locator('.printed').evaluate(el=>getComputedStyle(el).backgroundImage.startsWith('url(')));
     for(const [width,height] of [[1366,683],[1440,900],[1024,600],[768,1024],[390,844],[360,640],[320,568],[844,390]]){
       await page.setViewportSize({width,height});
       await page.waitForFunction(w=>innerWidth===w,width);
@@ -47,6 +50,12 @@ test('Ranks, suits and selection borders fit the hand, including adjacent select
       const issues=await page.locator('.club .hand').evaluate(hand=>{
         const bounds=hand.getBoundingClientRect(),errors=[];
         const rects=Array.from(hand.children,c=>c.getBoundingClientRect());
+        const felt=document.querySelector('.club-felt').getBoundingClientRect();
+        if(innerWidth>=900&&felt.right>bounds.left)errors.push('table not on left');
+        for(const c of hand.children){
+          const corner=c.querySelector('.corner').getBoundingClientRect();
+          if(corner.right>c.getBoundingClientRect().right||corner.left<bounds.left||corner.top<bounds.top||corner.bottom>bounds.bottom)errors.push('corner clipped');
+        }
         for(const [i,r] of rects.entries()){
           if(r.top<bounds.top||r.bottom>bounds.bottom||r.left<bounds.left||r.right>bounds.right)errors.push('clipped '+i);
           if(rects.slice(0,i).some(b=>r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top))errors.push('overlap '+i);

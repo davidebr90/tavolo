@@ -179,6 +179,7 @@ export function cardView(app){
         const area=height-(height<110?18:28);
         const width=Math.max(20,Math.floor(Math.min(column-16,122,area/(1.4+(count-1)*.32))));
         const step=Math.max(1,Math.min(39,Math.floor((area-width*1.4)/Math.max(1,count-1))));
+        stack.style.setProperty('--stack-height',(width*1.4+(count-1)*step)+'px');
         stack.style.setProperty('--step',step+'px');
         stack.style.setProperty('--face',width+'px');
       });
@@ -208,6 +209,25 @@ export function cardView(app){
     fitFelt();
     const hand=app.querySelector('.match .hand');
     if(!hand||!hand.clientWidth){fitStacks();return;}
+    if(hand.matches('.split-club .meld-hand')){
+      const wide=getComputedStyle(hand.parentElement).display==='grid';
+      const n=Math.max(hand.childElementCount,1);
+      const space=hand.clientWidth-24;
+      const room=wide?hand.clientHeight:Math.max(122,Math.min(260,innerHeight*.29));
+      const capacity=Math.max(1,Math.floor((space-25)/30));
+      const rows=Math.max(1,Math.min(Math.ceil(n/Math.min(7,capacity)),Math.floor((room-5)/71)||1));
+      const cols=Math.min(Math.ceil(n/rows),capacity);
+      const w=Math.max(37,Math.min(126,Math.floor((room-rows*18-6)/rows/1.4),Math.floor(space/(1+(cols-1)*.52))));
+      const step=Math.max(29,Math.min(Math.floor(w*.74),Math.floor((space-w)/Math.max(1,cols-1))));
+      hand.style.setProperty('--dense',w+'px');
+      hand.style.setProperty('--stride',step+'px');
+      hand.style.setProperty('--cols',cols);
+      hand.style.setProperty('--rows',rows);
+      hand.style.setProperty('--row-h',Math.ceil(w*1.4+18)+'px');
+      for(const [j,el] of [...hand.children].entries())el.classList.toggle('row-end',(j+1)%cols===0||j===n-1);
+      fitStacks();
+      return;
+    }
     const game=hand.closest('.match').dataset.gameId;
     const id=[game,innerWidth,innerHeight,hand.clientWidth,!!app.querySelector('.card-hint')].join(':');
     if(geometry?.id!==id)geometry={id,height:0};
@@ -255,20 +275,51 @@ export function cardView(app){
   window.addEventListener('resize',()=>{hide();measure();});
   function positions(){
     const boxes=new Map();
-    for(const el of app.querySelectorAll('.club-card'))boxes.set(el.dataset.pick,el.getBoundingClientRect());
+    for(const el of app.querySelectorAll('.club-card'))boxes.set(el.dataset.pick,el.querySelector('.printed').getBoundingClientRect());
+    for(const face of app.querySelectorAll('.meld-stack:not([hidden]) [data-physical]'))
+      boxes.set('table:'+face.dataset.physical,face.getBoundingClientRect());
+    const deck=app.querySelector('.stock-back');
+    if(deck)boxes.set('stock',deck.getBoundingClientRect());
     return boxes;
+  }
+  function travel(face,from,to){
+    if(!from?.width||!to?.width||!to.height)return;
+    const clone=face.cloneNode(true);
+    clone.classList.remove('lift-origin','lift-away');
+    clone.setAttribute('aria-hidden','true');
+    Object.assign(clone.style,{position:'fixed',pointerEvents:'none',zIndex:41,left:to.x+'px',top:to.y+'px',
+      width:to.width+'px',height:to.height+'px',transformOrigin:'top left',boxShadow:'0 6px 12px #0005'});
+    document.body.append(clone);
+    const flight=clone.animate([
+      {transform:'translate('+(from.x-to.x)+'px,'+(from.y-to.y)+'px) scale('+from.width/to.width+') rotate(-5deg)'},
+      {transform:'none'}],{duration:320,easing:'cubic-bezier(.22,.68,.24,1)'});
+    flight.finished.then(()=>clone.remove(),()=>clone.remove());
   }
   function settle(before){
     if(!before.size||calm())return;
     const after=positions();
+    for(const face of app.querySelectorAll('.meld-stack:not([hidden]) [data-physical]')){
+      const key=face.dataset.physical;
+      if(before.has(key))travel(face,before.get(key),after.get('table:'+key));
+    }
     for(const el of app.querySelectorAll('.club-card')){
       const from=before.get(el.dataset.pick),to=after.get(el.dataset.pick);
+      if(!from&&before.has('stock')){
+        travel(el.querySelector('.printed'),before.get('table:'+el.dataset.pick)??before.get('stock'),to);
+        el.animate([{opacity:0},{opacity:0,offset:.85},{opacity:1}],{duration:330});
+        continue;
+      }
       if(from&&Math.abs(from.x-to.x)<.5&&Math.abs(from.y-to.y)<.5&&from.width===to.width)continue;
       // Do not fly across another row or out through the clipped hand.
       const sameRow=from&&Math.abs(from.y-to.y)<1&&from.width===to.width;
-      const start=sameRow?{transform:'translateX('+(from.x-to.x)+'px)'}:{transform:'scale(.93)',opacity:.55};
-      el.animate([start,{transform:'none',opacity:1}],{duration:155,easing:'cubic-bezier(.2,.7,.25,1)'});
+      const start=!from?{transform:'translateY(18px) scale(.88)',opacity:0}:sameRow?{transform:'translateX('+(from.x-to.x)+'px)'}:{transform:'scale(.93)',opacity:.55};
+      el.animate([start,{transform:'none',opacity:1}],{duration:from?215:310,easing:'cubic-bezier(.2,.7,.25,1)'});
     }
   }
-  return {hide,measure,positions,settle};
+  function lift(el,up){
+    if(!el||calm())return;
+    el.animate([{translate:up?'0 0':'0 -9px'},{translate:up?'0 -9px':'0 0'}],
+      {duration:185,easing:'cubic-bezier(.18,.75,.22,1)'});
+  }
+  return {hide,measure,positions,settle,lift};
 }

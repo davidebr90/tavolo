@@ -1,0 +1,58 @@
+/* The hit area is the exposed part of a card. Paint the rest underneath its neighbour. */
+.hand-tools{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 10px;color:var(--cream);font:650 .9rem var(--text)}
+.hand-tools>div{display:flex;padding:3px;background:#071e19;border-radius:12px;border:1px solid #ffffff20}
+#app .hand-tools button{border:0;min-height:30px;padding:4px 13px;background:transparent;color:#ceddd4;border-radius:9px;font:650 .8rem var(--text)}
+#app .hand-tools [aria-pressed=true]{background:#325948;color:#fff4cd;box-shadow:0 1px 4px #0004}
+#app .match .split-club .meld-hand{
+  display:grid;grid-template-columns:repeat(var(--cols,7),var(--stride,34px));
+  grid-auto-rows:var(--row-h,80px);gap:0;align-items:center;justify-content:center;
+  padding:4px calc(12px + var(--dense,52px) - var(--stride,34px)) 2px 12px;
+  max-height:calc(var(--rows,2)*var(--row-h,80px) + 6px);min-height:0;
+  align-content:safe center;isolation:isolate;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin
+}
+#app .split-club .club-card{width:var(--stride);height:calc(var(--dense)*1.4);min-width:0;min-height:0;overflow:visible;opacity:1;z-index:auto;outline:none}
+#app .split-club .club-card.row-end{width:var(--dense)}
+#app .split-club .club-card .printed{position:absolute;inset:0 auto auto 0;width:var(--dense);height:100%;border-radius:7%;box-shadow:-2px 2px 6px #001b1766}
+#app .split-club .club-card .corner{position:absolute;left:1px;top:3%;pointer-events:none;background:white;width:min(24px,calc(var(--stride) - 3px));border-radius:20%;font:800 clamp(14px,calc(var(--dense)*.2),20px)/1 Arial,sans-serif;letter-spacing:-.05em;text-align:center;padding:1px 0}
+#app .split-club .club-card:has(.lift-origin) .corner{visibility:hidden}
+#app .split-club .club-card[aria-pressed=true]{translate:0 -9px;z-index:auto}
+#app .split-club .club-card[aria-pressed=true] .printed{outline:3px solid #ffcf65;outline-offset:-2px}
+#app .split-club .club-card[aria-pressed=true]::after{top:auto;bottom:4px;left:4px;background:#ffcf65;color:#18291e;width:18px;height:18px}
+#app .split-club .club-card:focus-visible{outline:2px solid #65f8cd;outline-offset:-2px}
+#app .split-club .club-card.staged{opacity:.52}
+#app .club-felt .opening-rack{align-items:center;gap:clamp(0px,2vw,28px)}
+.opening-rack .stack-faces{height:var(--stack-height)}
+.stock-back{display:grid;place-items:center;background:repeating-linear-gradient(45deg,#244937 0 2px,#315f4c 2px 4px);border:3px solid ivory;outline:1px solid #d5ba77;outline-offset:-6px;border-radius:7%;width:var(--face);height:calc(var(--face)*1.4);box-shadow:0 2px #8e988d,0 4px ivory,0 6px #14271c77,0 8px 10px #001e18aa}
+.stock-back span{color:#ffe0a2;font-size:calc(var(--face)*.38);line-height:1}
+.stock-pile:enabled:hover .stock-back{filter:brightness(1.18)}
+#app .split-club .club-actions [data-club=draw]:enabled{background:#ffdf91;color:#172820}
+@media(min-width:900px),(min-width:600px) and (max-height:500px){
+  #app .match>.split-club{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:6px 16px;flex:1 1 0;min-height:0;position:relative}
+  .split-club .club-players{grid-area:1/1/2/3}
+  .split-club .club-score{grid-area:2/1}
+  .split-club .club-felt{grid-area:3/1/6/2;position:relative;min-height:0}
+  #app .split-club .club-felt .card-center{position:absolute;inset:0;height:auto}
+  .split-club .hand-tools{grid-area:2/2}
+  #app .match .split-club .meld-hand{grid-area:3/2;align-self:stretch;max-height:none;background:linear-gradient(155deg,#234738,#10251f);border-radius:18px;box-shadow:inset 0 0 0 1px #ffffff20}
+  .split-club .club-note{grid-area:4/2;align-self:center}
+  .split-club .club-actions{grid-area:5/2}
+}
+@media(max-height:500px),(max-width:380px){
+  #app .hand-tools button{min-height:23px;padding:2px 8px;font-size:12px}
+  .hand-tools{padding:1px 4px;font-size:12px}
+  #app .split-club .club-note{font-size:12px;min-height:0;padding:2px}
+}
+
+@media(min-width:600px) and (max-height:500px){
+  #app .match>.split-club{gap:2px 10px}
+  .split-club .club-players{grid-area:1/1}
+  .split-club .hand-tools{grid-area:1/2}
+  #app .match .split-club .meld-hand{grid-area:2/2/4/3}
+  #app .split-club .club-actions{min-height:38px;padding:1px}
+  #app .split-club .club-actions button{min-height:34px;padding:4px 7px}
+}
+#app .split-club .club-card .corner{top:0;left:0;padding:4px 0 2px;border-radius:6px 0 4px 0;min-height:35%}
+#app .split-club .club-card:has([data-face="52"],[data-face="53"]) .corner{min-height:52%}
+#app .split-club .club-card .printed .index{display:none}
+#app .split-club .club-card[aria-pressed=true] .corner{background:#ffdf91}
+#app .hand-tools button:focus-visible{outline:2px solid #ffdf91}

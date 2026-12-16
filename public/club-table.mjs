@@ -8,14 +8,14 @@ const colors=['nero','rosso','rosso','nero'];
 const face=c=>rank(c)?faces[rank(c)]+suits[suit(c)]:'Jolly';
 const ink=c=>rank(c)?colors[suit(c)]:'rosso';
 const pokerCode=c=>'_A23456789TJQK'[rank(c)]+'CDHS'[suit(c)];
-const fullFace=c=>'<span class="french-card printed" role="img" data-face="'+(rank(c)?c%52:52+c%2)+'" aria-label="'+
+const fullFace=c=>'<span class="french-card printed" role="img" data-physical="'+c+'" data-face="'+(rank(c)?c%52:52+c%2)+'" aria-label="'+
   (rank(c)?cardLabel(pokerCode(c)):'Jolly')+'"><span class="index '+ink(c)+'">'+face(c)+'</span></span>';
 const button=(key,text,ok)=>'<button class="outline" data-club="'+key+'" '+(ok?'':'disabled')+'>'+text+'</button>';
 function stack(label,cards,owner,index,allowed,bonus=false){
-  const tag=index==null?'div':'button';
-  const action=tag==='button'?' type="button" data-club="add-'+index+'" '+(allowed?'':'disabled'):'';
+  const tag=index==null&&!(owner==='pile'&&allowed)?'div':'button';
+  const action=owner==='pile'&&allowed?' type="button" data-stock="collect" aria-label="Raccogli gli scarti"':tag==='button'?' type="button" data-club="add-'+index+'" '+(allowed?'':'disabled'):'';
   return '<'+tag+action+' class="meld-stack team-'+owner+(bonus?' complete':'')+'">'+
-    '<span class="stack-label">'+label+(allowed?' +':'')+'</span>'+
+    '<span class="stack-label">'+label+(allowed&&owner!=='pile'?' +':'')+'</span>'+
     '<span class="stack-faces">'+(cards.map(fullFace).join('')||'<span class="empty-pile">–</span>')+'</span></'+tag+'>';
 }
 let deck;
@@ -58,30 +58,37 @@ export function clubTable(s,{escape,active,playingCard,selection,groups}){
     note=g.result!==null?'Fine smazzata':!active?'In attesa della giocata':draw?'Pesca o raccogli dagli scarti':
       (!b&&!g.opened?'Apertura '+points+' / 40 · ':'')+(chosen.length?chosen.length+(chosen.length===1?' selezionata':' selezionate'):'Scegli le carte da calare o scartare');
     loadDeck();
-    const piles=[];
+    const piles=['<button type="button" class="meld-stack stock-pile" data-stock="draw" aria-label="Pesca dal mazzo" '+(active&&draw?'':'disabled')+'><span class="stack-label">Mazzo</span><span class="stack-faces"><span class="stock-back"><span>♦</span></span></span></button>'];
     const chunks=Math.max(1,Math.ceil(g.pile.length/10));
     for(let i=0;i<chunks;i++){
       const n=Math.ceil(g.pile.length/chunks);
-      piles.push(stack(chunks===1?'Scarti':'Sc. '+(i+1),g.pile.slice(i*n,(i+1)*n),'pile'));
+      piles.push(stack(chunks===1?'Scarti':'Sc. '+(i+1),g.pile.slice(i*n,(i+1)*n),'pile',null,active&&draw&&g.collect));
     }
     const ordered=g.melds.map((m,i)=>({...m,i})).sort((a,b)=>a.owner-b.owner);
     for(const m of ordered){
-      const allowed=active&&!draw&&chosen.length&&(b?m.owner===s.side%2:g.opened);
+      const allowed=active&&!draw&&chosen.length&&(b?m.owner===s.side%2:g.opened)&&meld([...m.cards,...chosen],b)?.kind===m.kind;
       const bonus=b&&m.cards.length>=7;
       const name=b?'S'+(m.owner+1):escape(s.players[m.owner]);
       piles.push(stack(name+(bonus?' ★':''),m.cards,m.owner,m.i,allowed,bonus));
     }
     for(const cards of groups)piles.push(stack('Pronta',cards,'draft'));
-    center='<div class="meld-rack">'+piles.join('')+'</div>';
-    hand=[...g.hand].sort((a,c)=>suit(a)-suit(c)||rank(a)-rank(c)).map(c=>
-      '<button type="button" data-pick="'+c+'" aria-pressed="'+selection.has(c)+'" aria-label="'+(rank(c)?cardLabel(pokerCode(c)):'Jolly')+'" class="club-card" '+(active&&!draw&&!staged.includes(c)?'':'disabled')+'>'+
-      fullFace(c)+'</button>').join('');
+    if(draw&&active&&!b&&!g.opened)note='Pesca dal mazzo. Puoi prendere gli scarti dopo l’apertura.';
+    if(!draw&&active&&chosen.length===1)note='Scarta la carta selezionata o aggiungine altre.';
+    if(!draw&&active&&chosen.length>=3&&!b&&!g.opened)note=!meld(chosen,b)?'Scegli un tris o una scala dello stesso seme.':'Apertura · '+points+' / 40 punti'+(points<40?' · Usa Gruppo + per continuare':' · Puoi calare');
+    center='<div class="meld-rack'+(piles.length===2?' opening-rack':'')+'">'+piles.join('')+'</div>';
+    const byRank=sessionStorage.getItem('club-sort')==='rank';
+    hand=[...g.hand].sort((a,c)=>byRank?rank(a)-rank(c)||suit(a)-suit(c):suit(a)-suit(c)||rank(a)-rank(c)).map(c=>
+      '<button type="button" data-pick="'+c+'" aria-pressed="'+selection.has(c)+'" aria-label="'+(rank(c)?cardLabel(pokerCode(c)):'Jolly')+'" class="club-card'+(staged.includes(c)?' staged':'')+'" '+(active&&!draw&&!staged.includes(c)?'':'disabled')+'>'+
+      fullFace(c)+'<span aria-hidden="true" class="corner '+ink(c)+'">'+(rank(c)?faces[rank(c)]+'<br>'+suits[suit(c)]:'★<br>J')+'</span></button>').join('');
     if(draw)actions=button('draw','Pesca',active)+button('collect',b?'Prendi scarti':'Prendi '+(g.pile.length?face(g.pile.at(-1)):'scarto'),active&&g.collect);
     else if(g.result===null)actions=(!b&&!g.opened?button('stage','Gruppo +',active&&meld(chosen,b)):'')+
-      button('meld','Cala',active&&(chosen.length||groups.length))+button('discard','Scarta',active&&!groups.length&&chosen.length===1&&g.discards.includes(chosen[0]))+
+      button('meld','Cala',active&&(chosen.length?meld(chosen,b):groups.length)&&(b||g.opened||points>=40)&&(b&&!g.taken[s.side%2]||chosen.length+staged.length<g.hand.length))+button('discard','Scarta',active&&!groups.length&&chosen.length===1&&g.discards.includes(chosen[0]))+
       button('reset','Annulla',chosen.length||groups.length);
   }
-  return '<section class="club '+(t?'card-table table-scopa trick-table':'')+'"><div class="club-players" data-scroll-key="roster">'+names+'</div>'+
+  const sort=sessionStorage.getItem('club-sort')==='rank';
+  const tools=t||s.spectator?'':'<div class="hand-tools"><strong>La tua mano · '+g.hand.length+'</strong><div role="group" aria-label="Ordina carte">'+
+    ['Seme','Valore'].map((name,i)=>'<button type="button" data-sort-hand="'+(i?'rank':'suit')+'" aria-pressed="'+(!!i===sort)+'">'+name+'</button>').join('')+'</div></div>';
+  return '<section class="club '+(tools?'split-club ':'')+(t?'card-table table-scopa trick-table':'')+'"><div class="club-players" data-scroll-key="roster">'+names+'</div>'+
     '<div class="club-score">'+scores+'</div><div class="club-felt"><div class="card-center">'+center+'</div></div>'+
-    '<div class="club-note" role="status">'+note+'</div>'+(s.spectator?'':'<div class="hand'+(t?'':' meld-hand')+'" data-scroll-key="hand">'+hand+'</div><div class="club-actions">'+actions+'</div>')+'</section>';
+    tools+'<div class="club-note" role="status">'+note+'</div>'+(s.spectator?'':'<div class="hand'+(t?'':' meld-hand')+'" data-scroll-key="hand">'+hand+'</div><div class="club-actions">'+actions+'</div>')+'</section>';
 }

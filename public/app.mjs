@@ -2606,10 +2606,21 @@ app.addEventListener('click',async e=>{
   if(d.create)nameDialog(d.create,{rival:d.rival});
   if(d.info)showModal(rules(d.info));
   if(d.hand!==undefined&&acting()&&e.detail<2)playHand(d.hand);
+  if(d.stock&&acting()){send({type:d.stock});return;}
+  if(d.sortHand){
+    const before=cardsUI.positions();
+    sessionStorage.setItem('club-sort',d.sortHand);
+    render();cardsUI.settle(before);
+    app.querySelector('[data-sort-hand="'+d.sortHand+'"]')?.focus({preventScroll:true});
+    return;
+  }
   if(d.pick!==undefined&&acting()){
     const c=Number(d.pick);
     if(selection.has(c))selection.delete(c);else selection.add(c);
     render();
+    const picked=app.querySelector('[data-pick="'+c+'"]');
+    if(!e.detail)picked?.focus({preventScroll:true});
+    cardsUI.lift(picked,selection.has(c));
     return;
   }
   if(d.club&&acting()){
