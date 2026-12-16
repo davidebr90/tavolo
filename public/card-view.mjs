@@ -59,8 +59,9 @@ export function cardView(app){
     }
     const rect=card.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=innerHeight;
     if(!rect.width||!rect.height)return;
-    const scale=Math.min(vw*.88/rect.width,vh*.65/rect.height,Math.max(1.42,Math.min(2.15,168/rect.height)));
-    const w=rect.width*scale,h=rect.height*scale;
+    const compact=card.closest('.compact-plays [data-owner]');
+    const scale=compact?Math.min(112/rect.width,vh*.55/(rect.width*1.4)):Math.min(vw*.88/rect.width,vh*.65/rect.height,Math.max(1.42,Math.min(2.15,168/rect.height)));
+    const w=rect.width*scale,h=compact?w*1.4:rect.height*scale;
     const stack=card.closest('.meld-stack');
     const direction=rect.left+rect.width/2<vw/2?1:-1;
     const slide=stack?direction*(w*.5+rect.width*.035):0;
@@ -79,7 +80,7 @@ export function cardView(app){
     copy.removeAttribute('style');
     copy.classList.remove('trump','under','move-preview','awaiting-card');
     if(card.closest('[aria-pressed=true]'))copy.classList.add('lift-selected');
-    Object.assign(glass.style,{width:rect.width+'px',height:rect.height+'px',left:rect.left+'px',top:rect.top+'px'});
+    Object.assign(glass.style,{width:rect.width+'px',height:(compact?rect.width*1.4:rect.height)+'px',left:rect.left+'px',top:rect.top+'px'});
     glass.replaceChildren(copy);
     glass.hidden=false;
     card.classList.add('lift-origin','lift-away');
@@ -153,51 +154,64 @@ export function cardView(app){
     row.style.setProperty('--fit',Math.max(1,Math.floor(Math.min(maxHeight,(width-1)/ratio)))+'px');
     row.style.setProperty('--label-width',width+'px');
   }
-  let page=0,roomKey='';
   function fitStacks(){
     const rack=app.querySelector('.meld-rack');
-    if(!rack)return;
-    const stacks=[...rack.querySelectorAll('.meld-stack')];
-    const key=location.search+app.querySelector('.match').dataset.gameId;
-    if(roomKey!==key){page=0;roomKey=key;}
-    const width=rack.clientWidth-16,height=rack.clientHeight-12;
-    const min=width<500?57:72;
-    const paged=stacks.length*min>width;
-    const available=width-(paged?80:0);
-    const perPage=Math.max(1,Math.floor(available/min));
-    const pages=Math.ceil(stacks.length/perPage);
-    page=Math.min(page,pages-1);
-    const column=Math.min(150,Math.floor(available/Math.min(stacks.length,perPage)));
-    rack.style.setProperty('--column',column+'px');
-    rack.querySelectorAll('.rack-control').forEach(el=>el.remove());
-    const draw=()=>{
-      hide();
-      stacks.forEach((stack,i)=>{
-        stack.hidden=Math.floor(i/perPage)!==page;
-        if(stack.hidden)return;
-        const count=stack.querySelector('.stack-faces').childElementCount;
-        const area=height-(height<110?18:28);
-        const width=Math.max(20,Math.floor(Math.min(column-16,122,area/(1.4+(count-1)*.32))));
-        const step=Math.max(1,Math.min(39,Math.floor((area-width*1.4)/Math.max(1,count-1))));
-        stack.style.setProperty('--stack-height',(width*1.4+(count-1)*step)+'px');
-        stack.style.setProperty('--step',step+'px');
-        stack.style.setProperty('--face',width+'px');
-      });
-      const counter=rack.querySelector('output');
-      if(counter)counter.textContent=(page+1)+'/'+pages;
-    };
-    if(paged){
-      for(const delta of [-1,1]){
-        const btn=document.createElement('button');
-        btn.type='button';
-        btn.className='rack-control';
-        btn.setAttribute('aria-label',delta<0?'Pile precedenti':'Pile successive');
-        btn.innerHTML=delta<0?'‹':'›<output></output>';
-        btn.onclick=()=>{page=(page+delta+pages)%pages;draw();};
-        rack.append(btn);
+    if(!rack||!rack.clientWidth)return;
+    const opening=rack.classList.contains('opening-rack');
+    const width=rack.clientWidth-22,height=rack.clientHeight-14;
+    const areas=[...rack.children].map(node=>({node,bank:node.classList.contains('bank-area'),
+      items:[...node.querySelectorAll('.meld-stack')].map(el=>({el,count:el.querySelector('.stack-faces').childElementCount}))}));
+    // Try actual stack heights, keeping each player's combinations together.
+    // A tall run needs more room than a group of three, even at the same scale.
+    function pack(face,compact=false){
+      const column=face+8,step=Math.max(14,Math.round(face*.32));
+      const rows=[];
+      let row;
+      for(const area of areas){
+        const cols=Math.min(area.items.length,Math.max(1,Math.floor((width-10)/column)));
+        const span=Math.min(width,Math.max(area.bank?0:80,cols*column+10));
+        if(!row||row.width+span+6>width){
+          row={width:0,height:0,areas:[]};rows.push(row);
+        }
+        let h=area.bank?9:30;
+        const stacks=area.items.map(({el,count})=>({el,size:(compact&&!area.bank?step:Math.ceil(face*1.4))+(count-1)*step}));
+        for(let i=0;i<stacks.length;i+=cols)
+          h+=Math.max(...stacks.slice(i,i+cols).map(x=>x.size))+6+(area.bank?21:0);
+        row.height=Math.max(h,row.height);
+        row.width+=span+(row.width?6:0);
+        row.areas.push({area,cols,span,stacks});
+      }
+      return {rows,face,column,step,total:rows.reduce((n,r)=>n+r.height+6,-6)};
+    }
+    const min=36;
+    let layout;
+    for(let w=opening?122:102;w>=min;w--){
+      layout=pack(w);
+      if(layout.total<=height)break;
+    }
+    const compact=layout.total>height&&!opening;
+    if(compact){
+      for(let w=56;w>=min;w--){
+        layout=pack(w,true);
+        if(layout.total<=height)break;
       }
     }
-    draw();
+    rack.classList.toggle('compact-plays',compact);
+    const {rows,face,column,step,total}=layout;
+    rack.style.setProperty('--column',column+'px');
+    rack.style.setProperty('--face',face+'px');
+    rack.style.setProperty('--step',step+'px');
+    let y=Math.max(0,Math.floor((height-total)/2))+6;
+    for(const row of rows){
+      let x=Math.max(0,Math.floor((width-row.width)/2))+8;
+      for(const {area,cols,span,stacks} of row.areas){
+        Object.assign(area.node.style,{left:x+'px',top:y+'px',width:span+'px',height:row.height+'px',
+          gridTemplateColumns:'repeat('+cols+','+column+'px)'});
+        for(const {el,size} of stacks)el.style.setProperty('--stack-height',size+'px');
+        x+=span+6;
+      }
+      y+=row.height+6;
+    }
   }
   function measure(){
     const area=app.querySelector('.match>:is(.duel,.salon,.memory-table,.fleet-layout,.naval-combat)');
@@ -210,15 +224,16 @@ export function cardView(app){
     const hand=app.querySelector('.match .hand');
     if(!hand||!hand.clientWidth){fitStacks();return;}
     if(hand.matches('.split-club .meld-hand')){
-      const wide=getComputedStyle(hand.parentElement).display==='grid';
+      const bottom=hand.parentElement.classList.contains('bottom-hand')&&(innerWidth>=740||innerWidth>=600&&innerHeight<=500);
+      const wide=!bottom&&getComputedStyle(hand.parentElement).display==='grid';
       const n=Math.max(hand.childElementCount,1);
       const space=hand.clientWidth-24;
-      const room=wide?hand.clientHeight:Math.max(122,Math.min(260,innerHeight*.29));
+      const room=wide?hand.clientHeight:bottom?Math.min(177,Math.max(76,innerHeight*.21)):Math.max(122,Math.min(260,innerHeight*.29));
       const capacity=Math.max(1,Math.floor((space-25)/30));
-      const rows=Math.max(1,Math.min(Math.ceil(n/Math.min(7,capacity)),Math.floor((room-5)/71)||1));
+      const rows=Math.max(1,Math.min(Math.ceil(n/Math.min(bottom?14:7,capacity)),Math.floor((room-5)/71)||1));
       const cols=Math.min(Math.ceil(n/rows),capacity);
-      const w=Math.max(37,Math.min(126,Math.floor((room-rows*18-6)/rows/1.4),Math.floor(space/(1+(cols-1)*.52))));
-      const step=Math.max(29,Math.min(Math.floor(w*.74),Math.floor((space-w)/Math.max(1,cols-1))));
+      const w=Math.max(37,Math.min(bottom?98:126,Math.floor((room-rows*18-6)/rows/1.4),Math.floor(space/(1+(cols-1)*(bottom?.84:.52)))));
+      const step=Math.max(29,Math.min(Math.floor(w*(bottom?1:.74)),Math.floor((space-w)/Math.max(1,cols-1))));
       hand.style.setProperty('--dense',w+'px');
       hand.style.setProperty('--stride',step+'px');
       hand.style.setProperty('--cols',cols);

@@ -119,3 +119,48 @@ test('Ranks, suits and selection borders fit the hand, including adjacent select
   await page.keyboard.press('Tab');
   assert.ok(await first.evaluate(el=>el.getBoundingClientRect().top>=el.parentElement.getBoundingClientRect().top));
 });
+
+test('Meld areas preserve owners, selected cards and layout across reloads',{
+  skip:!process.env.TAVOLO_BROWSER_TEST,timeout:90000
+},async t=>{
+  const {origin,browser}=await startRoomBrowser(t);
+  const p=await browser.newPage({viewport:{width:1366,height:720},reducedMotion:'reduce'});
+  p.setDefaultTimeout(9000);
+  await p.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  await p.route('**/app.mjs',async r=>{
+    const res=await r.fetch();
+    await r.fulfill({response:res,body:await res.text()+'\nwindow.setMelds=melds=>{state.game.melds=melds;render();};'});
+  });
+  const token=randomBytes(32).toString('hex');
+  await p.goto(origin);
+  for(const game of ['scala40','burraco']){
+    const code=randomBytes(12).toString('hex');
+    const res=await fetch(origin+'/api/rooms/'+code,{method:'POST',
+      headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+      body:JSON.stringify({name:'Anna',game,options:{players:4,bots:3}})});
+    assert.equal(res.status,200);
+    await p.evaluate(([c,k])=>localStorage.setItem('tavolo:'+c,k),[code,token]);
+    await p.goto(origin+'/?stanza='+code);
+    await p.click('[data-club=draw]');
+    await p.locator('.club-card:enabled').first().click();
+    const count=game==='scala40'?4:2;
+    await p.evaluate(n=>window.setMelds(Array.from({length:12},(_,i)=>({
+      owner:i%n,kind:'run',cards:[0,1,2].map(j=>13*(i%4)+3*Math.floor(i/4)+j)
+    }))),count);
+    assert.equal(await p.locator('[data-owner]').count(),count);
+    for(let i=0;i<12;i++)
+      assert.equal(await p.locator('[data-owner="'+(i%count)+'"] [data-club="add-'+i+'"]').count(),1);
+    for(const bottom of [false,true]){
+      if(bottom)await p.click('[data-layout-switch]');
+      assert.equal(await p.locator('.club-card[aria-pressed=true]').count(),1);
+      const hand=await p.locator('.meld-hand').boundingBox(),felt=await p.locator('.club-felt').boundingBox();
+      assert.ok(bottom?hand.y>=felt.y+felt.height:hand.x>=felt.x+felt.width);
+      assert.ok(await p.locator('.meld-rack').evaluate(r=>r.scrollHeight<=r.clientHeight+1&&r.scrollWidth<=r.clientWidth+1));
+      assert.equal(await p.locator('.meld-area[data-owner] .meld-stack:visible').count(),12);
+    }
+    await p.reload();
+    await p.waitForSelector('.bottom-hand');
+    await p.click('[data-layout-switch]');
+    await p.waitForSelector('.split-club:not(.bottom-hand)');
+  }
+});

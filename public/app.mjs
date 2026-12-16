@@ -2034,7 +2034,8 @@ function render() {
   const sameView=view!==null&&paintedView===view;
   const starting=app.querySelector('.waiting')&&state?.players.length===state?.maxPlayers;
   const scrollYBefore=sameView&&!starting?window.scrollY:0;
-  const meldScroll=sameView?app.querySelector('.club-felt .card-center')?.scrollTop:0;
+  const meldScroll=sameView?app.querySelector('.meld-rack')?.scrollTop:0;
+  const handScroll=sameView?app.querySelector('.meld-hand')?.scrollTop:0;
   const stripOffsets=new Map();
   if(sameView)for(const strip of app.querySelectorAll('[data-scroll-key]')){
     if(strip.scrollLeft)stripOffsets.set(strip.dataset.scrollKey,strip.scrollLeft);
@@ -2120,7 +2121,9 @@ function render() {
     }
     if(menu)menu.scrollTop=menuScroll;
   }
-  const meldArea=app.querySelector('.club-felt .card-center');
+  const meldArea=app.querySelector('.meld-rack');
+  const meldHand=app.querySelector('.meld-hand');
+  if(meldHand&&handScroll)meldHand.scrollTop=handScroll;
   if(meldArea&&meldScroll)meldArea.scrollTop=meldScroll;
   if(stripOffsets.size)for(const strip of app.querySelectorAll('[data-scroll-key]')){
     const offset=stripOffsets.get(strip.dataset.scrollKey);
@@ -2607,6 +2610,13 @@ app.addEventListener('click',async e=>{
   if(d.info)showModal(rules(d.info));
   if(d.hand!==undefined&&acting()&&e.detail<2)playHand(d.hand);
   if(d.stock&&acting()){send({type:d.stock});return;}
+  if(d.layoutSwitch){
+    const bottom=!app.querySelector('.split-club').classList.contains('bottom-hand');
+    localStorage.setItem('tavolo:hand-layout',bottom?'bottom':'right');
+    render();
+    app.querySelector('[data-layout-switch]')?.focus({preventScroll:true});
+    return;
+  }
   if(d.sortHand){
     const before=cardsUI.positions();
     sessionStorage.setItem('club-sort',d.sortHand);
