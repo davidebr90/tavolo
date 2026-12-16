@@ -13,8 +13,6 @@
 #app .split-club .club-card{width:var(--stride);height:calc(var(--dense)*1.4);min-width:0;min-height:0;overflow:visible;opacity:1;z-index:auto;outline:none}
 #app .split-club .club-card.row-end{width:var(--dense)}
 #app .split-club .club-card .printed{position:absolute;inset:0 auto auto 0;width:var(--dense);height:100%;border-radius:7%;box-shadow:-2px 2px 6px #001b1766}
-#app .split-club .club-card .corner{position:absolute;left:1px;top:3%;pointer-events:none;background:white;width:min(24px,calc(var(--stride) - 3px));border-radius:20%;font:800 clamp(14px,calc(var(--dense)*.2),20px)/1 Arial,sans-serif;letter-spacing:-.05em;text-align:center;padding:1px 0}
-#app .split-club .club-card:has(.lift-origin) .corner{visibility:hidden}
 #app .split-club .club-card[aria-pressed=true]{translate:0 -9px;z-index:auto}
 #app .split-club .club-card[aria-pressed=true] .printed{outline:3px solid #ffcf65;outline-offset:-2px}
 #app .split-club .club-card[aria-pressed=true]::after{top:auto;bottom:4px;left:4px;background:#ffcf65;color:#18291e;width:18px;height:18px}
@@ -51,10 +49,6 @@
   #app .split-club .club-actions{min-height:38px;padding:1px}
   #app .split-club .club-actions button{min-height:34px;padding:4px 7px}
 }
-#app .split-club .club-card .corner{top:0;left:0;padding:4px 0 2px;border-radius:6px 0 4px 0;min-height:35%}
-#app .split-club .club-card:has([data-face="52"],[data-face="53"]) .corner{min-height:52%}
-#app .split-club .club-card .printed .index{display:none}
-#app .split-club .club-card[aria-pressed=true] .corner{background:#ffdf91}
 #app .hand-tools button:focus-visible{outline:2px solid #ffdf91}
 
 /* One continuous felt. The height of each row comes from the tallest play. */
@@ -74,7 +68,7 @@
 #app .meld-area[data-owner] .stack-label{position:absolute;clip-path:inset(50%);width:1px;height:1px;padding:0}
 .meld-area .meld-stack:enabled[data-club] .stack-faces{outline:2px solid #ffdf91;outline-offset:1px;border-radius:5px}
 .meld-area .meld-stack:enabled[data-club]::after,.meld-area .complete::after{content:'+';position:absolute;z-index:2;bottom:2px;right:3px;background:#ffdf91;color:#13241e;border-radius:50%;font:800 16px/20px Arial;width:20px;text-align:center}
-.meld-area .complete:disabled::after{content:'Ã¢Ëœâ€¦';font-size:13px}
+.meld-area .complete:disabled::after{content:'ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦';font-size:13px}
 #app .meld-area .stack-faces .printed:not(:last-child) .index{font-size:clamp(12px,calc(var(--step)*.77),21px)}
 #app .hand-tools .layout-switch{margin-left:auto;background:#ffffff0b;border:1px solid #ffffff38;padding-inline:9px}
 @media(min-width:740px),(min-width:600px) and (max-height:500px){
@@ -126,3 +120,13 @@
 #app .compact-plays .meld-area[data-owner] .index{display:block;text-align:center;padding:0;line-height:var(--step);font-size:max(12px,calc(var(--step)*.77))}
 #app .compact-plays .meld-area .meld-stack:enabled[data-club]::after,
 #app .compact-plays .meld-area .complete::after{right:-2px;bottom:-6px;font-size:10px;width:13px;line-height:13px}
+#app .match .meld-hand .club-card{touch-action:none;cursor:grab;user-select:none;-webkit-touch-callout:none}
+#app .match .meld-hand .club-card.insert-left::before,
+#app .match .meld-hand .club-card.insert-right::before{
+  content:'';position:absolute;top:-3px;bottom:-3px;width:4px;left:-2px;border-radius:4px;
+  background:#ffdf91;box-shadow:0 0 0 1px #604a20,0 0 8px #ffdf91;z-index:6;pointer-events:none
+}
+#app .match .meld-hand .club-card.insert-right::before{left:calc(100% - 2px)}
+#app .match .meld-hand .club-card.card-in-flight{visibility:visible;opacity:.24}
+#app .match .meld-hand .club-card[aria-pressed=true]::after{left:3px;bottom:3px;top:auto}
+#app .match .meld-hand .club-card .printed{background-size:100% 100%;background-repeat:no-repeat}

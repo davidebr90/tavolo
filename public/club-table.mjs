@@ -27,8 +27,27 @@ export function loadDeck(){
   deck.onload=()=>document.documentElement.classList.add('printed-ready');
   document.head.append(deck);
 }
+// Order is private to this tab, seat and deal. Two cards with the same
+// rank and suit still have different physical IDs in the double pack.
+const orderKey=s=>['club-order',s.createdAt??location.search,s.game.id,s.side,s.games??1,s.game.round??1].join(':');
+export function saveOrder(s,ids){
+  if(ids)sessionStorage.setItem(orderKey(s),JSON.stringify(ids));
+  else sessionStorage.removeItem(orderKey(s));
+}
+function manualHand(s){
+  const hand=s.game.hand;
+  if(!hand.length)return null;
+  const raw=sessionStorage.getItem(orderKey(s));
+  if(!raw)return null;
+  const pending=new Set(hand);
+  const ordered=JSON.parse(raw).filter(id=>pending.delete(id));
+  ordered.push(...pending);
+  if(JSON.stringify(ordered)!==raw)saveOrder(s,ordered);
+  return ordered;
+}
 export function clubTable(s,{escape,active,playingCard,selection,groups}){
   const g=s.game,t=g.id==='tressette',b=g.id==='burraco',draw=g.phase==='draw';
+  const manual=t||s.spectator?null:manualHand(s);
   const names=s.players.map((name,i)=>'<span '+(g.turn===i&&g.result===null?'aria-current="true"':'')+'>'+
     (t?'<b class="short-name">'+escape(name)+' · '+g.handCounts[i]+'</b><span class="full-name">':'')+
     ((b||t)&&s.maxPlayers===4?'S'+(i%2+1)+' · ':'')+escape(name)+(s.bots[i]&&name!=='Computer'?' (PC)':'')+(i===s.side&&!s.spectator?' · tu':'')+
@@ -86,9 +105,9 @@ export function clubTable(s,{escape,active,playingCard,selection,groups}){
     center='<div class="meld-rack'+(!sections&&piles.length===2?' opening-rack':' grouped-rack')+'">'+
       '<div class="meld-area bank-area">'+piles.join('')+'</div>'+sections+'</div>';
     const byRank=sessionStorage.getItem('club-sort')==='rank';
-    hand=[...g.hand].sort((a,c)=>byRank?rank(a)-rank(c)||suit(a)-suit(c):suit(a)-suit(c)||rank(a)-rank(c)).map(c=>
-      '<button type="button" data-pick="'+c+'" aria-pressed="'+selection.has(c)+'" aria-label="'+(rank(c)?cardLabel(pokerCode(c)):'Jolly')+'" class="club-card'+(staged.includes(c)?' staged':'')+'" '+(active&&!draw&&!staged.includes(c)?'':'disabled')+'>'+
-      fullFace(c)+'<span aria-hidden="true" class="corner '+ink(c)+'">'+(rank(c)?faces[rank(c)]+'<br>'+suits[suit(c)]:'★<br>J')+'</span></button>').join('');
+    hand=(manual??[...g.hand].sort((a,c)=>byRank?rank(a)-rank(c)||suit(a)-suit(c):suit(a)-suit(c)||rank(a)-rank(c))).map(c=>
+      '<button type="button" data-pick="'+c+'" aria-pressed="'+selection.has(c)+'" aria-label="'+(rank(c)?cardLabel(pokerCode(c)):'Jolly')+'" class="club-card'+(staged.includes(c)?' staged':'')+'" '+(active&&!draw&&!staged.includes(c)?'':'data-sort-only')+'>'+
+      fullFace(c)+'</button>').join('');
     if(draw)actions=button('draw','Pesca',active)+button('collect',b?'Prendi scarti':'Prendi '+(g.pile.length?face(g.pile.at(-1)):'scarto'),active&&g.collect);
     else if(g.result===null)actions=(!b&&!g.opened?button('stage','Gruppo +',active&&meld(chosen,b)):'')+
       button('meld','Cala',active&&(chosen.length?meld(chosen,b):groups.length)&&(b||g.opened||points>=40)&&(b&&!g.taken[s.side%2]||chosen.length+staged.length<g.hand.length))+button('discard','Scarta',active&&!groups.length&&chosen.length===1&&g.discards.includes(chosen[0]))+
@@ -98,8 +117,8 @@ export function clubTable(s,{escape,active,playingCard,selection,groups}){
   const bottom=localStorage.getItem('tavolo:hand-layout')==='bottom';
   const position=bottom?'Mano a destra':'Mano sotto';
   const toggle='<button type="button" class="layout-switch" data-layout-switch="1" aria-label="'+position+'" title="'+position+'">'+(bottom?'▥ Destra':'▤ Sotto')+'</button>';
-  const tools=t||s.spectator?'':'<div class="hand-tools"><strong>La tua mano · '+g.hand.length+'</strong>'+toggle+'<div role="group" aria-label="Ordina carte">'+
-    ['Seme','Valore'].map((name,i)=>'<button type="button" data-sort-hand="'+(i?'rank':'suit')+'" aria-pressed="'+(!!i===sort)+'">'+name+'</button>').join('')+'</div></div>';
+  const tools=t||s.spectator?'':'<div class="hand-tools"><strong title="Trascina per riordinare">'+(manual?'Manuale':'La tua mano')+' · '+g.hand.length+'</strong>'+toggle+'<div role="group" aria-label="Ordina carte">'+
+    ['Seme','Valore'].map((name,i)=>'<button type="button" data-sort-hand="'+(i?'rank':'suit')+'" aria-pressed="'+(!manual&&!!i===sort)+'">'+name+'</button>').join('')+'</div></div>';
   return '<section class="club '+(tools?'split-club '+(bottom?'bottom-hand ':''):'')+(t?'card-table table-scopa trick-table':'')+'"><div class="club-players" data-scroll-key="roster">'+names+'</div>'+
     '<div class="club-score">'+scores+'</div><div class="club-felt"><div class="card-center">'+center+'</div></div>'+
     tools+'<div class="club-note" role="status">'+note+'</div>'+(s.spectator?'':'<div class="hand'+(t?'':' meld-hand')+'" data-scroll-key="hand">'+hand+'</div><div class="club-actions">'+actions+'</div>')+'</section>';

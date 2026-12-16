@@ -6,7 +6,7 @@ import {commands,roomList,checkpointTime} from './game-menu.mjs';
 import {tableBalances,tableValue,fundForm,fundInput,fundButton,fundDetails} from './fund.mjs';
 import {soloId,solitaire,bindSolo,setupSolo,soloRects,animateSolo} from './solitaire.mjs';
 import {traditionalGame,traditionalTable,traditionalLog} from './traditional-table.mjs';
-import {clubIds,clubTable} from './club-table.mjs';
+import {clubIds,clubTable,saveOrder} from './club-table.mjs';
 const selection=new Set(),groups=[];
 function resetGroups(){selection.clear();groups.length=0;}
 import { guides } from './guides.mjs';
@@ -2352,7 +2352,9 @@ function syncGrabCursor() {
 }
 function cancelCardGesture() {
   if(!cardGesture)return;
-  const {ghost,zone,source,frame}=cardGesture;
+  const {ghost,zone,source,frame,marker,scrollFrame}=cardGesture;
+  cancelAnimationFrame(scrollFrame);
+  marker?.classList.remove('insert-left','insert-right');
   cancelAnimationFrame(frame);
   ghost?.remove();
   zone.classList.remove('card-drop-ready','card-drop-hover');
@@ -2360,13 +2362,44 @@ function cancelCardGesture() {
   cardGesture=null;
   syncGrabCursor();
 }
+// Use the exposed hit boxes, not the overlapping artwork. Dropping on
+// a card moves the dragged card into that slot, including across rows.
+function handSlot(d,x,y){
+  if(!overCardTable(d.strip,x,y))return null;
+  let best=null,dist=Infinity;
+  for(const el of d.strip.children){
+    const box=el.getBoundingClientRect();
+    const dx=Math.max(0,box.left-x,x-box.right);
+    const dy=Math.max(0,box.top-y,y-box.bottom);
+    const score=dy*innerWidth+dx;
+    if(score<dist){best=el;dist=score;}
+  }
+  return best;
+}
+function previewOrder(d){
+  cancelAnimationFrame(d.scrollFrame);
+  d.marker?.classList.remove('insert-left','insert-right');
+  const target=handSlot(d,d.x,d.y);
+  if(!target)return;
+  if(target!==d.source){
+    d.marker=target;
+    const after=d.source.compareDocumentPosition(target)&Node.DOCUMENT_POSITION_FOLLOWING;
+    target.classList.add(after?'insert-right':'insert-left');
+  }
+  const box=d.strip.getBoundingClientRect(),top=d.strip.scrollTop;
+  const speed=d.y<box.top+24?-6:d.y>box.bottom-24?6:0;
+  if(speed){
+    d.strip.scrollTop+=speed;
+    if(top!==d.strip.scrollTop)d.scrollFrame=requestAnimationFrame(()=>previewOrder(d));
+  }
+}
 function overCardTable(zone,x,y) {
   const r=zone.getBoundingClientRect();
   return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom&&!modal.open;
 }
 app.addEventListener('pointerdown',event=>{
   const source=event.target.closest('[data-hand]:enabled,[data-pick]:enabled');
-  if(!source||cardGesture||event.button!==0||!event.isPrimary||!acting())return;
+  if(!source||cardGesture||event.button!==0||!event.isPrimary||(!source.matches('.club-card')&&!acting()))return;
   const table=source.closest('.card-table,.club');
   const zone=table.querySelector('.table-felt,.club-felt')??table.querySelector('.card-center');
   if(!zone)return;
@@ -2386,9 +2419,11 @@ window.addEventListener('pointermove',event=>{
     }
     if(!d.source.isConnected){cancelCardGesture();return;}
     if(d.source.hasPointerCapture?.(d.id)===false&&event.buttons)d.source.setPointerCapture(d.id);
-    const box=d.source.getBoundingClientRect();
+    cardsUI.hide();
+    const face=d.source.querySelector('.printed')??d.source;
+    const box=face.getBoundingClientRect();
     d.hw=box.width/2;d.hh=box.height/2;
-    d.ghost=d.source.cloneNode(true);
+    d.ghost=face.cloneNode(true);
     d.ghost.removeAttribute('data-hand');
     d.ghost.inert=true;
     d.ghost.classList.add('flying-card');
@@ -2397,13 +2432,15 @@ window.addEventListener('pointermove',event=>{
     d.ghost.style.setProperty('--face-width',box.width+'px');
     document.body.append(d.ghost);
     d.source.classList.add('card-in-flight');
-    d.zone.classList.add('card-drop-ready');
+    if(!d.source.hasAttribute('data-sort-only'))d.zone.classList.add('card-drop-ready');
+    if(d.source.matches('.club-card'))d.strip=hand;
   }
   d.x=x;
   d.y=y;
   if(!d.frame)d.frame=requestAnimationFrame(()=>{
     d.frame=0;
-    const over=overCardTable(d.zone,d.x,d.y);
+    if(d.strip)previewOrder(d);
+    const over=!d.source.hasAttribute('data-sort-only')&&overCardTable(d.zone,d.x,d.y);
     d.zone.classList.toggle('card-drop-hover',over);
     const {hw,hh}=d;
     const cx=Math.max(hw+4,Math.min(innerWidth-hw-4,d.x));
@@ -2414,7 +2451,8 @@ window.addEventListener('pointermove',event=>{
 window.addEventListener('pointerup',event=>{
   const d=cardGesture;
   if(!d||event.pointerId!==d.id)return;
-  const play=d.source.isConnected&&d.ghost&&overCardTable(d.zone,event.clientX,event.clientY);
+  const destination=d.strip&&d.source.isConnected?handSlot(d,event.clientX,event.clientY):null;
+  const play=d.source.isConnected&&d.ghost&&!d.source.hasAttribute('data-sort-only')&&overCardTable(d.zone,event.clientX,event.clientY);
   cancelCardGesture();
   if(!d.ghost){
     // After a winning drag Chromium may omit the next synthesized click.
@@ -2427,7 +2465,16 @@ window.addEventListener('pointerup',event=>{
     }
     return;
   }
-  if(play&&acting()){
+  if(destination){
+    const cards=[...d.strip.children],from=cards.indexOf(d.source),to=cards.indexOf(destination);
+    if(from!==to){
+      const ids=cards.map(el=>Number(el.dataset.pick));
+      const before=cardsUI.positions();
+      ids.splice(to,0,ids.splice(from,1)[0]);
+      saveOrder(state,ids);
+      render();cardsUI.settle(before);
+    }
+  }else if(play&&acting()){
     if(d.source.dataset.pick!==undefined){
       const cards=[...new Set([...selection,Number(d.source.dataset.pick)])];
       const hit=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-club]');
@@ -2619,12 +2666,13 @@ app.addEventListener('click',async e=>{
   }
   if(d.sortHand){
     const before=cardsUI.positions();
+    saveOrder(state,null);
     sessionStorage.setItem('club-sort',d.sortHand);
     render();cardsUI.settle(before);
     app.querySelector('[data-sort-hand="'+d.sortHand+'"]')?.focus({preventScroll:true});
     return;
   }
-  if(d.pick!==undefined&&acting()){
+  if(d.pick!==undefined&&d.sortOnly===undefined&&acting()){
     const c=Number(d.pick);
     if(selection.has(c))selection.delete(c);else selection.add(c);
     render();

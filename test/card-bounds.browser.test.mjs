@@ -53,8 +53,10 @@ test('Ranks, suits and selection borders fit the hand, including adjacent select
         const felt=document.querySelector('.club-felt').getBoundingClientRect();
         if(innerWidth>=900&&felt.right>bounds.left)errors.push('table not on left');
         for(const c of hand.children){
-          const corner=c.querySelector('.corner').getBoundingClientRect();
-          if(corner.right>c.getBoundingClientRect().right||corner.left<bounds.left||corner.top<bounds.top||corner.bottom>bounds.bottom)errors.push('corner clipped');
+          const printed=c.querySelector('.printed'),face=printed.getBoundingClientRect();
+          if(c.querySelector('.corner')||getComputedStyle(printed.querySelector('.index')).display!=='none')errors.push('duplicate index');
+          if(face.right>bounds.right+1||face.left<bounds.left-1||face.top<bounds.top-1||face.bottom>bounds.bottom+1)errors.push('face clipped');
+          if(c.clientWidth<face.width*.22)errors.push('rank covered');
         }
         for(const [i,r] of rects.entries()){
           if(r.top<bounds.top||r.bottom>bounds.bottom||r.left<bounds.left||r.right>bounds.right)errors.push('clipped '+i);
@@ -163,4 +165,65 @@ test('Meld areas preserve owners, selected cards and layout across reloads',{
     await p.click('[data-layout-switch]');
     await p.waitForSelector('.split-club:not(.bottom-hand)');
   }
+});
+
+test('Manual order survives drawing, discarding and reload with mouse and touch',{
+  skip:!process.env.TAVOLO_BROWSER_TEST,timeout:120000
+},async t=>{
+  const {origin,browser}=await startRoomBrowser(t);
+  const p=await browser.newPage({viewport:{width:1366,height:720},hasTouch:true});
+  p.setDefaultTimeout(9000);
+  const errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  await p.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  await p.goto(origin);
+  const token=randomBytes(32).toString('hex'),cdp=await p.context().newCDPSession(p);
+  const hand=p.locator('.meld-hand .club-card');
+  const ids=()=>hand.evaluateAll(els=>els.map(e=>e.dataset.pick));
+  async function drag(from,to,touch){
+    const cards=await ids(),a=await hand.nth(from).boundingBox(),b=await hand.nth(to).boundingBox();
+    const send=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
+    const x=a.x+a.width/2,y=a.y+a.height/2,X=b.x+b.width/2,Y=b.y+b.height/2;
+    if(touch){
+      await send('touchStart',x,y);
+      await send('touchMove',(x+X)/2,(y+Y)/2);
+      await send('touchMove',X,Y);
+      await send('touchEnd');
+    }else{
+      await p.mouse.move(x,y);await p.mouse.down();
+      await p.mouse.move(X,Y,{steps:10});await p.mouse.up();
+    }
+    await p.waitForTimeout(360);
+    cards.splice(to,0,cards.splice(from,1)[0]);
+    assert.deepEqual(await ids(),cards);
+    assert.equal(await p.locator('.club-card[aria-pressed=true]').count(),0);
+    return cards;
+  }
+  for(const game of ['scala40','burraco'])for(const touch of [false,true]){
+    await p.setViewportSize(touch?{width:390,height:844}:{width:1366,height:720});
+    const code=randomBytes(12).toString('hex');
+    const res=await fetch(origin+'/api/rooms/'+code,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+      body:JSON.stringify({name:'Anna',game,options:{players:2,bots:1}})});
+    assert.equal(res.status,200);
+    await p.evaluate(([c,k])=>localStorage.setItem('tavolo:'+c,k),[code,token]);
+    await p.goto(origin+'/?stanza='+code);
+    await hand.first().waitFor();
+    if(!touch)await p.click('[data-layout-switch]');
+    const before=await drag(0,8,touch);
+    await p.click('[data-club=draw]');
+    await p.waitForSelector('[data-club=discard]');
+    assert.deepEqual((await ids()).slice(0,-1),before);
+    await p.waitForTimeout(400);
+    const sorted=await drag(9,1,touch);
+    await hand.nth(3).tap();
+    await p.click('[data-club=discard]');
+    await p.waitForSelector('[data-club=draw]');
+    sorted.splice(3,1);
+    assert.deepEqual(await ids(),sorted);
+    await p.reload();await hand.first().waitFor();
+    assert.deepEqual(await ids(),sorted);
+    await p.click('[data-sort-hand=rank]');
+    assert.equal(await p.locator('[data-sort-hand=rank]').getAttribute('aria-pressed'),'true');
+  }
+  assert.deepEqual(errors,[]);
 });
