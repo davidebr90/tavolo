@@ -68,3 +68,21 @@ test('Touch, click, drag cancellation and compact room layout', {
   await page.waitForFunction(()=>document.querySelectorAll('.hand [data-hand]').length===2||document.querySelector('[data-take]'));
   assert.deepEqual(errors,[]);
 });
+
+test('Burraco target selection reaches the mobile scoreboard',{skip:!process.env.TAVOLO_BROWSER_TEST,timeout:60000},async t=>{
+  const {origin,browser}=await startRoomBrowser(t);
+  const p=await browser.newPage({viewport:{width:360,height:640},hasTouch:true});
+  p.setDefaultTimeout(10000);
+  await p.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  await p.addInitScript(()=>localStorage.setItem('tavolo:nickname','Anna'));
+  await p.goto(origin+'/?vista=giochi');
+  await p.locator('[data-rival=computer][data-create=burraco]').click();
+  await p.selectOption('#room-target','2005');
+  await p.selectOption('#room-level','2');
+  assert.equal(await p.locator('#room-target').inputValue(),'2005');
+  await p.locator('.form-row .primary').tap();
+  await p.locator('.club-score').waitFor();
+  assert.match(await p.locator('.club-score').textContent(),/2[.]?005/);
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.ok(await p.locator('[data-club=draw]').isVisible());
+});

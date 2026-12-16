@@ -47,6 +47,12 @@ export function clubTable(s,{escape,active,playingCard,selection,groups}){
   }else{
     scores=g.result!==null?stat('Punteggi finali',g.scores.join(' / ')):stat('Mazzo',g.remaining)+stat('Scarti',g.pileCount)+
       (b?stat('Pozzetti',g.taken.map((v,i)=>'S'+(i+1)+' '+(v?'✓':'–')).join('  ')):stat('Apertura',g.opened?'Fatta':40));
+    if(b&&g.target){
+      const team=j=>stat('S'+(j+1)+' · '+(s.spectator?'Punti':j===s.side%2?(s.maxPlayers===2?'Tu':'Noi'):'Loro'),g.scores[j]+
+        (g.lastScores?'<small>Ultima '+(g.lastScores[j]>0?'+':'')+g.lastScores[j]+'</small>':''));
+      scores=team(0)+team(1)+stat('Mano '+g.round+' · '+g.target.toLocaleString('it-IT')+' pt',
+        g.result!==null?'Fine':'Mazzo '+g.remaining+'<small>Pozzetti '+g.taken.map(v=>v?'✓':'–').join(' / ')+'</small>');
+    }
     const chosen=[...selection],staged=groups.flat();
     const points=groups.reduce((sum,cards)=>sum+meld(cards,b).points,0)+(meld(chosen,b)?.points??0);
     note=g.result!==null?'Fine smazzata':!active?'In attesa della giocata':draw?'Pesca o raccogli dagli scarti':

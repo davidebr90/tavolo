@@ -51,7 +51,20 @@ export function viewTressette(s,i){
 }
 export function tressetteBot(s,i,level){
   const choices=[...legal(s,i)].sort((a,b)=>strength(a)-strength(b));
-  if(!level||!s.trick.length)return {card:choices[0]};
+  if(!level)return {card:choices[Math.floor(Math.random()*choices.length)]};
+  if(level===2){
+    const leadScore=c=>choices.filter(x=>suit(x)===suit(c)).length*2+
+      (strength(c)===10?12:0)-thirds(c)*4;
+    if(!s.trick.length)return {card:choices.sort((a,b)=>leadScore(b)-leadScore(a))[0]};
+    const high=best(s.trick),partner=high.side%2===i%2;
+    const secure=s.trick.length===3||strength(high.card)===10;
+    if(partner&&secure)return {card:choices.sort((a,b)=>thirds(b)-thirds(a))[0]};
+    const winners=choices.filter(c=>suit(c)===suit(high.card)&&strength(c)>strength(high.card));
+    if(winners.length&&(!partner||s.trick.some(p=>thirds(p.card)===3)))
+      return {card:s.trick.length===3?winners[0]:winners.at(-1)};
+    return {card:choices.sort((a,b)=>thirds(a)-thirds(b))[0]};
+  }
+  if(!s.trick.length)return {card:choices[0]};
   if(best(s.trick).side%2===i%2)return {card:choices.sort((a,b)=>thirds(b)-thirds(a))[0]};
   return {card:choices.find(card=>best([...s.trick,{card,side:i}]).side===i)??choices.sort((a,b)=>thirds(a)-thirds(b))[0]};
 }

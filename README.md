@@ -1,5 +1,13 @@
 # Tavolo
 
+### Burraco e livelli del computer · 3.3.0
+
+In Burraco puoi scegliere una smazzata oppure una partita a 1.005, 1.505 o 2.005 punti. Il punteggio si accumula tra le mani. A parità oltre il traguardo si continua. Le partite precedenti restano a smazzata singola.
+
+In Burraco e Scala 40 la strategia riceve solo la vista del giocatore. Facile preferisce giocate immediate, Normale valuta scale e raccolta degli scarti, Difficile confronta anche combinazioni successive e scarti utili agli avversari. Nel Tressette Difficile considera chi sta vincendo la presa e chi deve ancora giocare.
+
+Il test `node --test test/strategy-levels.test.mjs` confronta le decisioni a parità di informazioni visibili e sequenza casuale, cambiando le carte nascoste. Copre posizioni campione in dieci giochi.
+
 Ventuno giochi da fare con gli amici negli Uffici, oppure contro il computer. La sala carte comprende Memory, Scopa e Scopone scientifico, UNO, Briscola, Tressette, Burraco, Scala 40, Poker italiano e Poker Texas Hold’em. Gli altri tavoli sono Volti segreti, Intrecci, Scacchi, Battaglia navale, Forza 4, Reversi, Tris, Dama italiana, Backgammon, Go, Nim e Punti e quadrati. Ogni partita include la scheda **Regole**, la chat e il ripristino della partita.
 
 In **Memory · Atlante degli uccelli** da due a quattro giocatori cercano dodici coppie illustrate. Le carte si girano con un tocco o con Invio e Spazio. Le frecce spostano il fuoco tra le carte e il pulsante **Aa** mostra i nomi degli uccelli. Le incisioni di Robert Havell su disegno di John James Audubon provengono dalla National Gallery of Art di Washington. [Opere e attribuzioni](THIRD_PARTY_NOTICES.md#memory)

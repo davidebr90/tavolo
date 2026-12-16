@@ -1,4 +1,5 @@
-import {rank,suit,wild,value,meld} from '../public/melds.mjs';
+import {decide} from './rummy-strategy.mjs';
+import {wild,value,meld} from '../public/melds.mjs';
 
 export const rummyIds=['burraco','scala40'];
 function check(ok,message='Giocata non valida.'){
@@ -7,12 +8,14 @@ function check(ok,message='Giocata non valida.'){
 export function startRummy(id,options){
   const n=options?.players??2,b=id==='burraco';
   check((b?[2,4]:[2,3,4,5,6]).includes(n));
+  const target=b?(options?.target??0):0;
+  check([0,1005,1505,2005].includes(target),'Traguardo non valido.');
   const stock=Array.from({length:108},(_,i)=>i);
   for(let i=107;i>0;i--){
     const j=Math.floor(Math.random()*(i+1));
     [stock[i],stock[j]]=[stock[j],stock[i]];
   }
-  return {id,turn:0,result:null,phase:'draw',stock,discard:[stock.pop()],melds:[],
+  return {id,...(b?{target,round:1}:{}),turn:0,result:null,phase:'draw',stock,discard:[stock.pop()],melds:[],
     hands:Array.from({length:n},()=>stock.splice(0,b?11:13)),
     pots:b?[stock.splice(0,11),stock.splice(0,11)]:[],taken:[false,false],
     scores:Array(b?2:n).fill(0),picked:null};
@@ -23,6 +26,7 @@ const made=(s,i)=>s.melds.some(m=>m.owner===i%2&&m.cards.length>=7);
 const points=(cards,b)=>cards.reduce((sum,c)=>sum+value(c,b),0);
 function finish(s,closer){
   const b=s.id==='burraco';
+  const totals=s.scores;
   s.scores=s.scores.map((_,team)=>{
     if(!b)return points(s.hands[team],false);
     let total=(closer!==null&&closer%2===team?100:0)-(s.taken[team]?0:100);
@@ -33,6 +37,16 @@ function finish(s,closer){
     s.hands.forEach((hand,i)=>{if(i%2===team)total-=points(hand,true);});
     return total;
   });
+  if(b&&s.target){
+    const lastScores=s.scores;
+    s.scores=totals.map((n,j)=>n+lastScores[j]);
+    s.lastScores=lastScores;
+    if(Math.max(...s.scores)<s.target||s.scores[0]===s.scores[1]){
+      const {round,target,scores}=s,players=s.hands.length;
+      Object.assign(s,startRummy(s.id,{players,target}),{round:round+1,turn:round%players,scores,lastScores});
+      return;
+    }
+  }
   const best=(b?Math.max:Math.min)(...s.scores);
   s.result=s.scores.filter(n=>n===best).length>1?'draw':s.scores.indexOf(best);
   s.phase='end';
@@ -65,7 +79,7 @@ export function playRummy(state,a){
     return s;
   }
   if(a.type==='discard'){
-    check(hand.includes(a.card)&&canDiscard(s,i,a.card),'Scarto non consentito. Verifica la chiusura o scegli un’altra carta.');
+    check(hand.includes(a.card)&&canDiscard(s,i,a.card),'Scarto non consentito. Verifica la chiusura o scegli unâ€™altra carta.');
     hand.splice(hand.indexOf(a.card),1);
     s.discard.push(a.card);
     s.picked=null;
@@ -115,44 +129,7 @@ export function viewRummy(s,i){
     pile:s.id==='burraco'?discard:discard.slice(-1),pileCount:discard.length,opened:opened(s,i),
     collect:canCollect(s,i),discards:i===s.turn?hands[i].filter(c=>canDiscard(s,i,c)):[]};
 }
-// Search triples from the computer's own hand, then extend the best combinations.
-function plans(hand,b){
-  const out=[];
-  for(let i=0;i<hand.length;i++)for(let j=i+1;j<hand.length;j++)for(let k=j+1;k<hand.length;k++){
-    const cards=[hand[i],hand[j],hand[k]];
-    if(!cards.some(c=>wild(c,b))&&new Set(cards.map(rank)).size>1&&new Set(cards.map(suit)).size>1)continue;
-    const m=meld(cards,b);
-    if(m)out.push(m);
-  }
-  return out.sort((a,b)=>b.points-a.points);
-}
-export function rummyBot(s,i,level){
-  const b=s.id==='burraco',hand=s.hands[i];
-  if(s.phase==='draw')return {type:'draw'};
-  if(b||opened(s,i)){
-    for(const [index,m] of s.melds.entries()){
-      if(b&&m.owner!==i%2)continue;
-      for(const c of hand){
-        if(!meld([...m.cards,c],b))continue;
-        const a={type:'attach',index,cards:[c]};
-        try{playRummy(s,a);return a;}catch{}
-      }
-    }
-  }
-  const groups=[];
-  let left=[...hand];
-  while(left.length>=3){
-    const m=plans(left,b)[0];
-    if(!m)break;
-    const group=[...m.cards];
-    if(!b)for(const c of left)if(!group.includes(c)&&group.length+1<left.length&&meld([...group,c],false))group.push(c);
-    groups.push(group);
-    const a={type:'meld',groups};
-    try{playRummy(s,a);return a;}catch{}
-    if(b)break;
-    left=left.filter(c=>!group.includes(c));
-  }
-  const choices=hand.filter(c=>canDiscard(s,i,c));
-  if(level)choices.sort((a,c)=>Number(wild(a,b))-Number(wild(c,b))||value(c,b)-value(a,b));
-  return {type:'discard',card:choices[0]};
+// Keep the game state outside the strategy, including when evaluating a potential move.
+export function rummyBot(s,i,level=1){
+  return decide(viewRummy(s,i),i,level);
 }

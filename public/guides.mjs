@@ -43,8 +43,9 @@ export const guides={
     ['Traguardo','Un asso vale tre terzi, figure, due e tre valgono un terzo ciascuno. L’ultima presa vale un punto. A fine mazzo si sommano solo i punti interi. Vince la coppia in vantaggio a 21 o più.']
   ],
   burraco:[
-    ['Una smazzata','In due o a coppie alternate. Pesca o raccogli tutti gli scarti. Se raccogli una sola carta non puoi scartarla subito.'],
+    ['Durata e squadre','In due o a coppie alternate. Scegli una smazzata o un traguardo di 1.005, 1.505 o 2.005 punti. A fine mano si sommano i punteggi e ruota il primo giocatore. Vince chi è in vantaggio raggiunto il traguardo. In parità si continua. Pesca o raccogli tutti gli scarti. Se raccogli una sola carta non puoi scartarla subito.'],
     ['Cala o allunga','Seleziona almeno tre carte di valore uguale o consecutive dello stesso seme. Premi Cala, oppure tocca una combinazione della tua squadra per allungarla. Una matta per gioco, jolly o due. Il due del seme al suo posto è naturale.'],
+    ['Contro il computer','Facile cerca giochi brevi e pesca dal mazzo. Normale valuta scale e scarti. Difficile confronta più combinazioni, conserva le matte e valuta cosa può aiutare gli avversari. Usa la propria mano e le informazioni visibili al tavolo.'],
     ['Pozzetto e chiusura','Finita la mano prendi il pozzetto, subito se non hai scartato. Per chiudere serve un gioco di almeno sette carte e uno scarto diverso da jolly o due. La smazzata finisce anche con due carte nel mazzo.'],
     ['Punti','Conta le carte calate e sottrai quelle in mano. Dal 3 al 7 valgono 5, da 8 a re 10, asso 15, due 20 e jolly 30. Burraco pulito 200, con matta 100, chiusura 100, pozzetto non preso −100. Variante senza semipulito né recupero della matta.']
   ],

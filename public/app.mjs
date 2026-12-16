@@ -540,6 +540,7 @@ function nameDialog(gameId,{rival}={}) {
   dialogForm(gameId?'Crea partita · '+catalog[gameId].name:'Entra nella partita','Il tuo nickname',gameId?'Crea partita':'Entra',async name=>{
     const options=gameId==='naval'?{size:Number(modal.querySelector('#sea-size').value),ships:Number(modal.querySelector('#ship-count').value)}:modal.querySelector('#room-players')?{players:Number(modal.querySelector('#room-players').value)}:undefined;
     if(gameId==='stoppa')options.variant=modal.querySelector('#stoppa-variant').value;
+    if(gameId==='burraco')options.target=Number(modal.querySelector('#room-target').value);
     if(gameId==='scopa'&&options?.players===4)options.target=Number(modal.querySelector('#room-target').value);
     const roomName=modal.querySelector('#room-name')?.value;
     const bots=Number(modal.querySelector('#room-bots')?.value??0);
@@ -563,6 +564,8 @@ function nameDialog(gameId,{rival}={}) {
     const description=n=>gameId==='scopa'?(n===4?'Scopone scientifico · Due coppie, posti alternati. Dieci carte ciascuno, tavolo vuoto.':'Scopa classica · Tre carte ciascuno e quattro sul tavolo.'):gameId==='briscola'&&n===4?'Due coppie a posti alternati. Si gioca una smazzata da 120 punti.':n+' posti. La partita inizia quando tutti sono entrati.';
     const field=counts.length===1?'<strong>'+counts[0]+' giocatori</strong>':'<label>Posti al tavolo <select id="room-players">'+counts.map(n=>'<option value="'+n+'">'+n+(gameId==='scopa'?(n===4?' · Scopone scientifico':' · Scopa classica'):' giocatori')+'</option>').join('')+'</select></label>';
     modal.querySelector('.room-name-label').insertAdjacentHTML('afterend','<div class="room-capacity">'+field+'<small aria-live="polite">'+description(counts[0])+'</small></div>');
+    if(gameId==='burraco')modal.querySelector('.room-capacity').insertAdjacentHTML('beforeend',
+      '<label>Durata della partita<select id="room-target"><option value="0">Una smazzata</option><option value="1005">A 1.005 punti</option><option value="1505">A 1.505 punti</option><option value="2005">A 2.005 punti</option></select></label>');
     if(gameId==='scopa')modal.querySelector('.room-capacity').insertAdjacentHTML('beforeend',
       '<label hidden id="target-field">Punti per vincere <select id="room-target"><option value="21">21 punti</option><option value="11">11 punti</option></select></label>');
     if(gameId==='stoppa'){
@@ -1937,7 +1940,7 @@ function waitingRoom(s,free,disabled,invite) {
   return '<section class="waiting" aria-labelledby="waiting-title">'+
     '<div class="waiting-lights" aria-hidden="true"><i></i><i></i><i></i></div>'+
     '<h2 id="waiting-title">In attesa di giocatori</h2><p role="status">'+s.players.length+' di '+s.maxPlayers+
-    ' posti occupati'+(s.game.id==='scopa'?' · Si gioca a '+s.game.target+' punti':'')+' · Si parte a tavolo completo</p><div class="waiting-tools">'+fundButton(s)+invite+
+    ' posti occupati'+((s.game.id==='scopa'||s.game.id==='burraco'&&s.game.target)?' · Si gioca a '+s.game.target+' punti':'')+' · Si parte a tavolo completo</p><div class="waiting-tools">'+fundButton(s)+invite+
     (host&&free>1?'<button class="outline" data-computer="all" '+disabled+'>Completa con '+free+' PC</button>':'')+
     '</div><ol>'+rows+'</ol>'+(pending&&!busy?'<button class="primary" data-action="retry">Riprova</button>':'')+'</section>';
 }
