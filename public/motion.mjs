@@ -116,7 +116,8 @@ function paint(p,alpha,t) {
 }
 let density=1;
 function step(now) {
-  const elapsed=now-clock, dt=Math.min(34,elapsed)/16.67;
+  // A frame is stamped when it begins, which can be before the burst it draws was created.
+  const elapsed=Math.max(0,now-clock), dt=Math.min(34,elapsed)/16.67;
   clock=now;
   clearPainted();
   let left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity;

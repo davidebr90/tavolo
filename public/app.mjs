@@ -142,6 +142,41 @@ mobileRoom.addEventListener('change',()=>{
   if(state)render();
 });
 let boardDrag=null, ignoreClick=false;
+// After a touch drag Chromium can take the next tap as the end of the gesture and never send its
+// click: the button looks dead until it is pressed again. The first tap after a drag is therefore
+// watched, and completed here if its click has not come.
+let afterDrag=false, watchedTap=null, completed=null;
+function forgetTap() {
+  clearTimeout(watchedTap?.timer);
+  watchedTap=null;
+}
+document.addEventListener('pointerdown',event=>{
+  forgetTap();
+  completed=null;
+  if(afterDrag&&event.pointerType==='touch'&&event.isPrimary)
+    watchedTap={id:event.pointerId,x:event.clientX,y:event.clientY,at:event.timeStamp,target:event.target.closest('button,a[href]')};
+},true);
+document.addEventListener('pointerup',event=>{
+  const tap=watchedTap;
+  if(!tap||tap.id!==event.pointerId)return;
+  if(!tap.target||event.timeStamp-tap.at>=340||Math.hypot(event.clientX-tap.x,event.clientY-tap.y)>=9){forgetTap();return;}
+  tap.timer=setTimeout(()=>{
+    watchedTap=null;
+    afterDrag=false;
+    if(!tap.target.isConnected||tap.target.disabled)return;
+    completed={x:tap.x,y:tap.y,until:performance.now()+500};
+    tap.target.dispatchEvent(new PointerEvent('click',{bubbles:true,cancelable:true,detail:1,pointerType:'touch',clientX:tap.x,clientY:tap.y}));
+  },80);
+},true);
+document.addEventListener('click',event=>{
+  forgetTap();
+  afterDrag=false;
+  // The browser's own click, should it come late, must not count a second time.
+  if(!event.isTrusted||!completed)return;
+  const {x,y,until}=completed;
+  completed=null;
+  if(performance.now()<until&&Math.hypot(event.clientX-x,event.clientY-y)<9){event.preventDefault();event.stopImmediatePropagation();}
+},true);
 let cardGesture=null;
 let cardHints=localStorage.getItem('tavolo-card-hints')==='1';
 let scopaDeck=localStorage.getItem('tavolo:scopa-deck');
@@ -499,7 +534,10 @@ function dialogForm(title,label,submitText,handler,value='',formatted=false) {
   showModal('<h2>'+title+'</h2><form class="form"><label for="room-field" id="room-label">'+label+'</label>'+(formatted?editorTools():'')+'<div class="form-row">'+field+'<button class="primary">'+submitText+'</button></div>'+(formatted?editorPreview(value,24):'')+'<p id="room-error" role="alert" class="error"></p></form>');
   const form=modal.querySelector('.form'), input=form.querySelector('#room-field'), visual=form.querySelector('.rich-input');
   form.querySelector('#room-label').onclick=e=>{if(visual&&!visual.hidden){e.preventDefault();rich.caretToEnd(visual);}};
-  if(visual&&!visual.hidden) {
+  // On a phone the keyboard would hide the very choices this window is about. When the name is
+  // already filled in, it waits to be asked for.
+  if(value&&matchMedia('(pointer:coarse)').matches)modal.focus();
+  else if(visual&&!visual.hidden) {
     visual.focus();
     if(value)getSelection().selectAllChildren(visual);
   } else if(value)input.select();else input.focus();
@@ -606,7 +644,7 @@ function nameDialog(gameId,{rival}={}) {
       select.onchange=()=>{modal.querySelector('.room-capacity small').textContent=description(places());paintBots();};
     }
   }
-  if(gameId==='naval') modal.querySelector('.form-row').insertAdjacentHTML('afterend','<div class="sea-options"><label for="sea-size">Griglia<select id="sea-size"><option value="8">8 × 8</option><option value="10" selected>10 × 10</option><option value="12">12 × 12</option></select></label><label for="ship-count">Navi<select id="ship-count"><option>3</option><option>4</option><option selected>5</option><option>6</option></select></label></div>');
+  if(gameId==='naval') modal.querySelector('.room-capacity').insertAdjacentHTML('beforeend','<div class="sea-options"><label for="sea-size">Griglia<select id="sea-size"><option value="8">8 × 8</option><option value="10" selected>10 × 10</option><option value="12">12 × 12</option></select></label><label for="ship-count">Navi<select id="ship-count"><option>3</option><option>4</option><option selected>5</option><option>6</option></select></label></div>');
 }
 function renameDialog() {
   dialogForm('Cambia nickname','Il tuo nickname','Salva',async name=>{
@@ -1321,7 +1359,7 @@ function tableSeats(g,custom={}) {
     const title=occupied?escape(state.players[seat]+(own?' (tu)':'')):'';
     const plate=occupied?'<button type="button" class="seat-plate" data-seat-info="'+seat+'" aria-haspopup="dialog" aria-label="Posto '+(seat+1)+' · '+title+'" title="'+title+'">':'<span class="seat-plate">';
     return '<li class="seat'+(own?' me':'')+(onAxis?' on-axis':'')+(occupied?'':' vacant')+(custom.state?.(info)??'')+'" data-other="'+seat+'" style="'+style+'"'+(seatHasTurn(state,seat)&&custom.turn!==null?' aria-current="true"':'')+'>'+
-      plate+'<span class="avatar seat-'+seat+'" aria-hidden="true">'+(occupied?initial(state.players[seat],state.playerMarkup?.[seat]):'+')+'</span>'+
+      plate+'<span class="avatar seat-'+seat+'" aria-hidden="true">'+(occupied?initial(state.players[seat],state.playerMarkup?.[seat]):'+')+'<i class="turn-ring"></i></span>'+
       '<span class="seat-info"><strong>'+name+(own?' (tu)':'')+(occupied?botTag(state,seat):'')+'</strong><small>'+(uno?'<b class="uno-call">UNO!</b> ':'') +details+'</small>'+(g.id==='briscola'&&total===4?'<small class="brief-seat">'+(occupied&&!waiting?'S'+(seat%2+1)+' · '+cardsText:'In attesa')+'</small>':'')+'</span>'+
       (occupied&&!custom.detail?'<b class="seat-count'+(uno?' calling':'')+'" aria-hidden="true">'+(uno?'UNO!':count)+'</b>':'')+(custom.badge?.(info)??'')+
       (occupied?'</button>':'</span>')+fan+'</li>';
@@ -1974,7 +2012,7 @@ function room() {
     (canSelect?'<button class="link cancel-selection" data-action="cancel" '+(prefix.length?'':'disabled')+'>Annulla selezione</button>':'')+'</div>';
   const plate=i=>{
     const seated=i<s.players.length;
-    return '<div class="player'+(seatHasTurn(s,i)?' current':'')+(seated?'':' vacant')+'" data-seat="'+i+'"><span class="avatar seat-'+i+'" aria-hidden="true">'+(seated?initial(s.players[i],s.playerMarkup?.[i]):'+')+'</span><span><strong title="'+escape(s.players[i]??'Posto libero')+'">'+displayNickname(s.players[i]??'Posto libero',s.playerMarkup?.[i])+(i===s.side&&!s.spectator?' (tu)':'')+botTag(s,i)+'</strong><small>'+(s.maxPlayers>2?(g.id==='scopa'?'Squadra '+(i%2+1):'Posto '+(i+1)):meta.players[i])+'</small></span>'+(seated?chipStat(s,i):'')+'</div>';
+    return '<div class="player'+(seatHasTurn(s,i)?' current':'')+(seated?'':' vacant')+'" data-seat="'+i+'"><span class="avatar seat-'+i+'" aria-hidden="true">'+(seated?initial(s.players[i],s.playerMarkup?.[i]):'+')+'<i class="turn-ring"></i></span><span><strong title="'+escape(s.players[i]??'Posto libero')+'">'+displayNickname(s.players[i]??'Posto libero',s.playerMarkup?.[i])+(i===s.side&&!s.spectator?' (tu)':'')+botTag(s,i)+'</strong><small>'+(s.maxPlayers>2?(g.id==='scopa'?'Squadra '+(i%2+1):'Posto '+(i+1)):meta.players[i])+'</small></span>'+(seated?chipStat(s,i):'')+'</div>';
   };
   const waiting=free>0&&!s.closed;
   const board=tab!=='play'||waiting?'':gameTable(g);
@@ -2150,6 +2188,9 @@ async function send(action) {
     status.replaceChildren(document.createElement('i'),wording);
   }
   app.querySelector('.room-layout')?.classList.remove('your-turn');
+  // With every card disabled the unplayable ones would light up until the answer comes.
+  for(const hand of app.querySelectorAll('.hand'))if(hand.querySelector('button:enabled'))
+    for(const card of hand.querySelectorAll('button:disabled'))card.classList.add('kept-dim');
   for(const control of app.querySelectorAll('.waiting button,.match button:enabled,.match input:enabled,.close-game,.closure-notice button')) {
     if(control.hasAttribute('data-memory'))control.setAttribute('aria-disabled','true');
     else if(!control.closest('.banner-row,.navy-switch,.pile-inspect,.memory-header,.seat-plate'))control.disabled=true;
@@ -2307,6 +2348,7 @@ function finishDrag(e) {
   if(drag?.pointer!==e.pointerId)return;
   const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.navy-setup [data-naval]:enabled');
   const at=target?Number(target.dataset.naval):null;
+  if(e.pointerType==='touch')afterDrag=true;
   drag.marker.remove();
   drag=null;
   syncGrabCursor();
@@ -2451,6 +2493,7 @@ window.addEventListener('pointermove',event=>{
 window.addEventListener('pointerup',event=>{
   const d=cardGesture;
   if(!d||event.pointerId!==d.id)return;
+  if(d.ghost&&event.pointerType==='touch')afterDrag=true;
   const destination=d.strip&&d.source.isConnected?handSlot(d,event.clientX,event.clientY):null;
   const play=d.source.isConnected&&d.ghost&&!d.source.hasAttribute('data-sort-only')&&overCardTable(d.zone,event.clientX,event.clientY);
   cancelCardGesture();
@@ -2461,6 +2504,7 @@ window.addEventListener('pointerup',event=>{
        d.source.closest('.table-briscola,.trick-table,.table-uno,.trad')&&d.source.isConnected&&
        event.timeStamp-d.started<340&&Math.hypot(event.clientX-d.startX,event.clientY-d.startY)<9&&acting()){
       d.source.addEventListener('touchend',e=>e.preventDefault(),{once:true,passive:false});
+      forgetTap();
       playHand(d.source.dataset.hand);
     }
     return;
@@ -2558,6 +2602,7 @@ function finishBoardDrag(e) {
   const target=marker&&e.type==='pointerup'&&dragTarget(e.clientX,e.clientY);
   clearBoardDrag();
   if(!marker)return;
+  if(e.pointerType==='touch')afterDrag=true;
   ignoreClick=true;
   setTimeout(()=>{ignoreClick=false;},0);
   if(!target||!acting())return;

@@ -38,8 +38,23 @@ class NavalFields extends HTMLElement {
         select(buttons[event.key==='Home'?0:event.key==='End'?1:1-i],true);
       },options);
     });
+    // Snapping is the browser's job. Should a pan be cut short and leave the track between
+    // the two seas, finish it once the finger is up and nothing has moved for a moment.
+    let settle, touching=false;
+    const rest=()=>{
+      clearTimeout(settle);
+      settle=setTimeout(()=>{
+        if(touching||!compact.matches||!track.isConnected)return;
+        const left=field==='own-fleet'?track.clientWidth:0;
+        if(Math.abs(track.scrollLeft-left)>1)track.scrollTo({left,behavior:'smooth'});
+      },160);
+    };
+    track.addEventListener('touchstart',()=>{touching=true;},{passive:true,...options});
+    for(const end of ['touchend','touchcancel'])
+      track.addEventListener(end,event=>{touching=event.touches.length>0;rest();},{passive:true,...options});
     track.addEventListener('scroll',()=>{
       if(!compact.matches||!track.clientWidth)return;
+      rest();
       const current=track.scrollLeft>track.clientWidth/2?'own-fleet':'target';
       if(current!==field){field=current;mark();}
     },{passive:true,...options});
@@ -62,7 +77,7 @@ class NavalFields extends HTMLElement {
     });
     resize.observe(track);
     compact.addEventListener('change',align,options);
-    this.cleanup=()=>{events.abort();resize.disconnect();};
+    this.cleanup=()=>{clearTimeout(settle);events.abort();resize.disconnect();};
   }
   disconnectedCallback(){this.cleanup?.();}
 }

@@ -71,7 +71,8 @@
 @media(max-height:540px) and (min-width:610px){
   .in-room .match .table-briscola .card-center{grid-template-rows:auto minmax(3.5rem,auto) 1.65rem}
   .in-room .match .table-briscola .felt-grid{padding-block:1px}
-  .in-room .match .quick-info{min-height:32px}
+  .in-room .match .quick-info{min-height:32px;position:relative}
+  .in-room .match .quick-info::before{content:'';position:absolute;inset:-6px 0}
 }
 .in-room .side-dock,.in-room.room-menu-open #room-commands{isolation:isolate}
 @media(max-width:1200px),(max-height:820px){
@@ -115,3 +116,8 @@
   .salon :is(.faces,.cross){grid-column:1;grid-row:1/4;width:min(100%,52svh)}
 }
 @media(prefers-reduced-motion:reduce){.in-room .match .hand>*{transition:none!important}}
+/* A tablet has the room of a desktop and the fingers of a phone. */
+@media(pointer:coarse) and (min-width:761px) and (min-height:541px){
+  #app .match :is(.fleet-actions,.strategy-actions,.bg-command) button{min-height:44px}
+  #app .match .memory-caption-toggle{min-width:44px;min-height:44px}
+}

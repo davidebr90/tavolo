@@ -75,9 +75,31 @@ export function watchRoom(room,transport,receive,fetchState,{interval=5000,onErr
     }
   }
   let ready=false;
+  // A phone that wakes up, or a network that comes back, can leave a socket that looks open and
+  // delivers nothing. Ask again at once, rather than show an old position as if it were current.
+  function refresh() {
+    if(closed)return;
+    clearTimeout(timer);
+    if(transport==='poll'){poll();return;}
+    clearTimeout(handshake);
+    clearTimeout(reconnect);
+    if(socket){socket.onopen=socket.onmessage=socket.onclose=null;socket.close();}
+    needsResync=true;
+    ready=false;
+    retry=500;
+    connect();
+  }
+  const events=new AbortController(), page=globalThis.document;
+  let hiddenAt=page?.hidden?Date.now():0;
+  page?.addEventListener('visibilitychange',()=>{
+    if(page.hidden){hiddenAt=Date.now();return;}
+    if(hiddenAt&&Date.now()-hiddenAt>15000)refresh();
+    hiddenAt=0;
+  },{signal:events.signal});
+  globalThis.window?.addEventListener('online',refresh,{signal:events.signal});
   if(transport==='poll') {
     timer=setTimeout(poll,interval);
-    return ()=>{closed=true;clearTimeout(timer);};
+    return ()=>{closed=true;events.abort();clearTimeout(timer);};
   }
   function connect() {
     if(closed)return;
@@ -108,6 +130,7 @@ export function watchRoom(room,transport,receive,fetchState,{interval=5000,onErr
   connect();
   return ()=>{
     closed=true;
+    events.abort();
     clearTimeout(timer);
     clearTimeout(handshake);
     clearTimeout(reconnect);

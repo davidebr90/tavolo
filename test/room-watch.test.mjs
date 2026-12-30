@@ -26,6 +26,42 @@ test('Room polling does not overlap requests or deliver a late snapshot after na
   } finally {stop();}
 });
 
+test('a page that wakes up, or a network that returns, asks for the room again at once',async t=>{
+  t.mock.timers.enable({apis:['setTimeout','Date']});
+  const saved=['WebSocket','location','document','window'].map(name=>[name,Object.getOwnPropertyDescriptor(globalThis,name)]);
+  const put=(name,value)=>Object.defineProperty(globalThis,name,{value,configurable:true,writable:true});
+  const sockets=[], events=[], page=new EventTarget(), net=new EventTarget();
+  put('location',new URL('https://tavolo.example/'));
+  put('document',page);
+  put('window',net);
+  put('WebSocket',class {
+    constructor(){sockets.push(this);}
+    message(version){this.onmessage?.({data:JSON.stringify({version})});}
+    close(){this.closed=true;this.onclose?.();}
+  });
+  const hide=hidden=>{page.hidden=hidden;page.dispatchEvent(new Event('visibilitychange'));};
+  const stop=watchRoom({code:'table',token:'seat'},'ws',(state,info)=>events.push([state.version,info.reconnect]),async()=>({version:99}));
+  try {
+    sockets[0].message(1);
+    hide(true);t.mock.timers.tick(3000);hide(false);
+    assert.equal(sockets.length,1,'a glance at another tab keeps the socket');
+    hide(true);t.mock.timers.tick(60000);hide(false);
+    assert.equal(sockets.length,2);
+    assert.ok(sockets[0].closed);
+    sockets[0].message(2);
+    sockets[1].message(3);
+    net.dispatchEvent(new Event('online'));
+    assert.equal(sockets.length,3);
+    sockets[2].message(4);
+    assert.deepEqual(events,[[1,false],[3,true],[4,true]]);
+    stop();
+    net.dispatchEvent(new Event('online'));
+    assert.equal(sockets.length,3,'a page that left the room stays quiet');
+  } finally {
+    stop();
+    for(const [name,value] of saved)if(value)Object.defineProperty(globalThis,name,value);else delete globalThis[name];
+  }
+});
 test('the first recovered snapshot is marked once, whether WebSocket or polling delivers it',async t=>{
   t.mock.timers.enable({apis:['setTimeout']});
   const previousSocket=globalThis.WebSocket, previousLocation=globalThis.location;

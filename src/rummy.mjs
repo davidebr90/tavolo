@@ -79,7 +79,7 @@ export function playRummy(state,a){
     return s;
   }
   if(a.type==='discard'){
-    check(hand.includes(a.card)&&canDiscard(s,i,a.card),'Scarto non consentito. Verifica la chiusura o scegli unâ€™altra carta.');
+    check(hand.includes(a.card)&&canDiscard(s,i,a.card),'Scarto non consentito. Verifica la chiusura o scegli un’altra carta.');
     hand.splice(hand.indexOf(a.card),1);
     s.discard.push(a.card);
     s.picked=null;

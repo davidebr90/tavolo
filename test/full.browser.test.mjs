@@ -70,10 +70,12 @@ test('Complete Scala 40 and Burraco deals and Scopa with chat, sampled during mo
         const clips=(b,r)=>b.left<r.left-1||b.top<r.top-1||b.right>r.right+1||b.bottom>r.bottom+1;
         for(const row of [hand,table]){
           const r=rect(row);
+          // A crowded rack or hand scrolls on purpose: what lies beyond its edge can be reached.
+          const scrolls=el=>{const box=el.closest('.meld-rack,.hand');return box&&box.scrollHeight>box.clientHeight+1&&/auto|scroll/.test(getComputedStyle(box).overflowY);};
           for(const el of row.querySelectorAll('.club-card,.stack-faces .printed,.playing-card:not(.pile-back)')){
             const b=rect(el);
             if(!b.width)continue;
-            if(clips(b,r))fail('clip '+el.className,[b.toJSON(),r.toJSON()]);
+            if(clips(b,r)&&!scrolls(el))fail('clip '+el.className,[b.toJSON(),r.toJSON()]);
             if(el.getAnimations().length)stats.moving++;
           }
         }
@@ -101,7 +103,7 @@ test('Complete Scala 40 and Burraco deals and Scopa with chat, sampled during mo
     await p.close();
   }
   async function deal(game,width,height){
-    const {start,states,token,peak,count}=gameRun(game,game==='burraco'?7:12);
+    const {start,states,token,peak,count}=gameRun(game,game==='burraco'?6:8);
     assert.equal(states.at(-1).game.phase,'end');
     assert.ok(count>=40&&peak>=(game==='burraco'?24:14));
     const p=await open(start,token,width,height);

@@ -93,7 +93,8 @@ test('Full solitaire games and victory effects',{skip:!process.env.TAVOLO_BROWSE
         const q='[data-sol="'+m.card+'"]',target='[data-place="'+m.to+'"]';
         if(m.length>1){
           groups++;
-          await p.waitForTimeout(280);
+          // On a busy machine the cards may still be sliding into place after any fixed delay.
+          await p.waitForFunction(()=>!document.querySelector('.sol-board').getAnimations({subtree:true}).some(a=>a.playState==='running'&&a.effect.getComputedTiming().endTime!==Infinity));
           const broken=await p.evaluate(()=>[...document.querySelectorAll('.sol-strip')].filter(el=>{
             const layer=el.closest('.sol-layer'),range=document.createRange();
             range.selectNodeContents(el);

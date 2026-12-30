@@ -3,7 +3,15 @@ export function cardView(app){
   const selector='.hand .playing-card,.hand .french-card,.card-center .playing-card,.card-center .french-card,.briscola-stock .trump';
   // A meld button receives the pointer, while its printed face ignores hit testing.
   const faceOf=target=>target.closest(selector)??target.closest('.club-card,.exchange-card,.pocket-card')?.querySelector('.french-card');
-  let source,timer,press,blocked,geometry;
+  let source,timer,press,blocked,geometry,playSpace,heightsOf;
+  // The height a hand was dealt with, remembered for each size of the window: turning the phone
+  // and back, or resizing, must not move the table above it.
+  const heights=new Map();
+  function remembered(game,id){
+    if(heightsOf!==game){heightsOf=game;heights.clear();}
+    if(!heights.has(id))heights.set(id,{height:0});
+    return heights.get(id);
+  }
   // Keep the hit target in flow. Only the moving face is painted, outside scroll containers.
   const calm=()=>document.documentElement.dataset.motion==='calm'||matchMedia('(prefers-reduced-motion: reduce)').matches;
   const lifts=new Map();
@@ -185,7 +193,7 @@ export function cardView(app){
     }
     const min=36;
     let layout;
-    for(let w=opening?122:102;w>=min;w--){
+    for(let w=Math.round(Math.max(opening?122:102,innerHeight*(opening?.13:.11)));w>=min;w--){
       layout=pack(w);
       if(layout.total<=height)break;
     }
@@ -216,9 +224,19 @@ export function cardView(app){
   function measure(){
     const area=app.querySelector('.match>:is(.duel,.salon,.memory-table,.fleet-layout,.naval-combat)');
     if(area){
-      const start=area.getBoundingClientRect().top+scrollY;
-      const available=Math.max(180,Math.floor(innerHeight-start-20));
-      area.style.setProperty('--play-space',available+'px');
+      // Offsets ignore the entrance animation. Measured in mid flight, the board would take a
+      // slightly different size and change it at the first move.
+      const topOf=el=>{let y=el.offsetTop;for(let p=el.offsetParent;p;p=p.offsetParent)y+=p.offsetTop+p.clientTop;return y;};
+      const top=topOf(area);
+      let below=0;
+      // Notes about the turn are laid out under the board: leave them their room.
+      for(const note of area.parentElement.querySelectorAll(':scope>.subnote')){
+        if(note.offsetHeight&&topOf(note)>=top+area.offsetHeight-1)below+=note.offsetHeight+6;
+      }
+      const available=Math.max(180,Math.floor(innerHeight-top-below-20))+'px';
+      // Kept on the node that survives every render. Written on the new board instead, it would
+      // restyle each of its cells a second time after every move.
+      if(playSpace!==available){playSpace=available;app.style.setProperty('--play-space',available);}
     }
     fitFelt();
     const hand=app.querySelector('.match .hand');
@@ -226,27 +244,40 @@ export function cardView(app){
     if(hand.matches('.split-club .meld-hand')){
       const bottom=hand.parentElement.classList.contains('bottom-hand')&&(innerWidth>=740||innerWidth>=600&&innerHeight<=500);
       const wide=!bottom&&getComputedStyle(hand.parentElement).display==='grid';
+      // Turned on its side, the phone gives the hand a column of its own.
+      if(wide)hand.style.minHeight='';
       const n=Math.max(hand.childElementCount,1);
       const space=hand.clientWidth-24;
-      const room=wide?hand.clientHeight:bottom?Math.min(177,Math.max(76,innerHeight*.21)):Math.max(122,Math.min(260,innerHeight*.29));
+      const key=['split',bottom,wide,innerWidth,innerHeight,hand.clientWidth].join(':');
+      geometry=remembered(hand.closest('.match').dataset.gameId,key);
+      // A shrinking hand keeps the height it was dealt with: the table above it must not move.
+      const room=Math.max(geometry.height,wide?hand.clientHeight:bottom?Math.min(177,Math.max(76,innerHeight*.21)):Math.max(122,Math.min(260,innerHeight*.29)));
       const capacity=Math.max(1,Math.floor((space-25)/30));
-      const rows=Math.max(1,Math.min(Math.ceil(n/Math.min(bottom?14:7,capacity)),Math.floor((room-5)/71)||1));
+      let rows=Math.max(1,Math.min(Math.ceil(n/Math.min(bottom?14:7,capacity)),Math.floor((room-5)/71)||1));
+      // A collected pile can double the hand. One more row of small cards beats scrolling for them.
+      if(!bottom&&rows*capacity<n)rows=Math.max(rows,Math.min(Math.ceil(n/capacity),Math.floor((room-6)/66)));
+      const gap=rows>2&&!bottom?15:18;
       const cols=Math.min(Math.ceil(n/rows),capacity);
-      const w=Math.max(37,Math.min(bottom?98:126,Math.floor((room-rows*18-6)/rows/1.4),Math.floor(space/(1+(cols-1)*(bottom?.84:.52)))));
-      const step=Math.max(29,Math.min(Math.floor(w*(bottom?1:.74)),Math.floor((space-w)/Math.max(1,cols-1))));
+      const w=Math.max(36,Math.min(bottom?98:Math.max(126,innerHeight*.13),Math.floor((room-rows*gap-6)/rows/1.4),Math.floor(space/(1+(cols-1)*(bottom?.84:.52)))));
+      const step=Math.max(29,Math.min(Math.floor(w*(bottom||w<50?1:.74)),Math.floor((space-w)/Math.max(1,cols-1))));
       hand.style.setProperty('--dense',w+'px');
       hand.style.setProperty('--stride',step+'px');
       hand.style.setProperty('--cols',cols);
       hand.style.setProperty('--rows',rows);
-      hand.style.setProperty('--row-h',Math.ceil(w*1.4+18)+'px');
+      hand.style.setProperty('--row-h',Math.ceil(w*1.4+gap)+'px');
+      if(!wide){
+        geometry.height=Math.max(geometry.height,rows*Math.ceil(w*1.4+gap)+6);
+        hand.style.minHeight=geometry.height+'px';
+      }
       for(const [j,el] of [...hand.children].entries())el.classList.toggle('row-end',(j+1)%cols===0||j===n-1);
       fitStacks();
       return;
     }
     const game=hand.closest('.match').dataset.gameId;
     const id=[game,innerWidth,innerHeight,hand.clientWidth,!!app.querySelector('.card-hint')].join(':');
-    if(geometry?.id!==id)geometry={id,height:0};
+    geometry=remembered(game,id);
     hand.style.removeProperty('--dense');
+    hand.style.removeProperty('--overlap');
     const card=hand.querySelector(':scope > :not(.rematch)');
     if(card){
       const style=getComputedStyle(hand);
@@ -259,6 +290,13 @@ export function cardView(app){
       if(game==='uno'&&rows===2&&hand.childElementCount>columns*rows){
         const fit=Math.floor((available+gap)/Math.ceil(hand.childElementCount/rows)-gap);
         hand.style.setProperty('--dense',Math.min(parseFloat(getComputedStyle(card).width),Math.max(40,fit))+'px');
+      }
+      // One row that does not fit closes up like a hand held together: every card keeps its
+      // corner in sight, none waits beyond the edge of the table.
+      const width=parseFloat(getComputedStyle(card).width),n=hand.childElementCount;
+      if(rows===1&&n>1&&!hand.matches('.meld-hand,.trad-hand,.pocket')&&n*width+(n-1)*gap>available+1){
+        const step=(available-width)/(n-1);
+        if(step>=26)hand.style.setProperty('--overlap',(step-width).toFixed(2)+'px');
       }
       // The pot or a collected discard pile can more than double a Burraco hand.
       if(hand.matches('.meld-hand')&&hand.childElementCount>0&&hand.childElementCount<=columns&&rows>1){
@@ -288,6 +326,8 @@ export function cardView(app){
     fitStacks();
   }
   window.addEventListener('resize',()=>{hide();measure();});
+  // Labels take their final size only when the fonts arrive, which can be after the first deal.
+  document.fonts?.addEventListener('loadingdone',()=>{if(app.querySelector('.match'))measure();});
   function positions(){
     const boxes=new Map();
     for(const el of app.querySelectorAll('.club-card'))boxes.set(el.dataset.pick,el.querySelector('.printed').getBoundingClientRect());

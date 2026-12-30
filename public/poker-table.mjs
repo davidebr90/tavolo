@@ -78,7 +78,8 @@ export function pokerTable(room,{active,escape,selected,raiseTo,tableSeats}) {
       return shown?.length?'<span class="seat-cards shown">'+shown.map((card,i)=>'<span class="reveal" style="--o:'+(i-(shown.length-1)/2).toFixed(1)+'">'+cardFace(card)+'</span>').join('')+'</span>':
         g.folded[seat]||!g.handCounts[seat]?'':'<span class="seat-cards" aria-hidden="true">'+Array.from({length:g.handCounts[seat]},(_,i)=>'<i class="pile-back poker" style="--o:'+(i-(g.handCounts[seat]-1)/2).toFixed(1)+'"></i>').join('')+'</span>';
     },
-    spot:({seat,occupied})=>occupied&&!waiting&&g.bets[seat]>0?chipPile(g.bets[seat],'mini')+'<b>'+money(g.bets[seat])+'</b>':''
+    // Once the pot has been awarded nothing is left in front of the players.
+    spot:({seat,occupied})=>occupied&&!waiting&&!done&&g.bets[seat]>0?chipPile(g.bets[seat],'mini')+'<b>'+money(g.bets[seat])+'</b>':''
   });
   const awards=showdown?.pots?.map((pot,i)=>'<li><b>'+(i?'Piatto laterale '+i:'Piatto principale')+' · '+money(pot.amount)+'</b><span>'+pot.winners.map(name).join(' e ')+'</span></li>').join('')??'';
   const refunds=showdown?.refunds?.map((amount,i)=>amount?'<li><b>Restituzione · '+money(amount)+'</b><span>'+name(i)+' · puntata non coperta</span></li>':'').join('')??'';

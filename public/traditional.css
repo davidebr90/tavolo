@@ -32,7 +32,10 @@
 .trad-last{text-align:center;align-self:center;font-size:clamp(.8rem,2cqi,1rem);font-weight:600}
 .trad-controls{display:grid;grid-template-rows:44px auto 46px;min-width:0;align-content:center}
 .trad-hint{padding:0 5px}
-.trad-hint button,.trad-actions button{min-height:42px;padding:4px 10px;font-size:.85rem}
+.trad-hint button,.trad-actions button{min-height:44px;padding:4px 10px;font-size:.85rem}
+.trad-actions>button{min-width:64px}
+.trad-seat small{font-size:.7rem}
+#app .match .game-stat small{font-size:.69rem}
 #app .match .trad-hand{display:flex;flex-wrap:nowrap;justify-content:safe center;gap:5px;align-content:center;padding:6px;min-height:0;height:calc(var(--face)*1.667 + 14px);overflow:auto}
 .trad-slot{position:relative;flex:none;width:var(--face)}
 .trad-slot .playing-card{display:block;width:100%;height:auto;aspect-ratio:3/5;margin:0}
@@ -46,8 +49,9 @@
   .trad-players{gap:3px}
   .trad-players .trad-seat{display:flex;flex-direction:column;justify-content:center;padding:4px 2px;gap:1px;font-size:.76rem}
   .trad-seat>*{max-width:100%}
-  .trad-actions button{padding:4px 6px;font-size:.77rem}
-  .trad-actions{gap:3px}
+  .trad-actions button{padding:4px 6px;font-size:.8rem}
+  .trad-actions>button{flex:1 1 0;max-width:11rem;min-width:0}
+  .trad-actions{gap:5px}
   .trad-controls{--face:min(18cqi,8.5svh)}
   #app .match .trad-hand{height:calc(var(--face)*3.334 + 18px);display:grid;grid-auto-flow:column;grid-auto-columns:max-content;grid-template-rows:repeat(2,auto)}
   #app .match .trad-hand:not(:has(>:nth-child(6))){display:flex;align-items:center}
@@ -57,7 +61,8 @@
   #app .match>.trad{grid-template-columns:55fr 45fr;grid-template-rows:auto minmax(0,1fr);height:calc(100svh - 110px);gap:4px}
   .trad-players,.trad-felt{grid-column:1;min-width:0}
   .trad-controls{grid-column:2;grid-row:1/3;--face:min(7.5cqi,calc((100svh - 226px)*.29))}
-  .trad-actions button{padding:4px;font-size:.75rem}
+  .trad-actions button{padding:4px;font-size:.78rem}
+  .trad-actions>button{flex:1 1 0;max-width:9rem;min-width:0}
   #app .trad-hand:not(:has(>:nth-child(4))) .trad-slot{width:min(13cqi,calc(var(--face)*1.6))}
   #app .match .trad-hand{height:calc(var(--face)*3.334 + 18px);display:grid;grid-auto-flow:column;grid-auto-columns:max-content;grid-template-rows:repeat(2,auto)}
   #app .match .trad-hand:not(:has(>:nth-child(6))){display:flex;align-items:center}

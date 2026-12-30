@@ -9,7 +9,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c110f'/%3E%3Cg transform='rotate(45 16 16)'%3E%3Crect x='9' y='9' width='6' height='6' rx='1.5' fill='%23ec5b3f'/%3E%3Crect x='17' y='9' width='6' height='6' rx='1.5' fill='%23d9b366'/%3E%3Crect x='9' y='17' width='6' height='6' rx='1.5' fill='%2358c4b4'/%3E%3Crect x='17' y='17' width='6' height='6' rx='1.5' fill='%23f6eedd'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Schibsted+Grotesk:wght@400..800&display=swap">
+<!-- The page must open even where the font host is slow or blocked, as on some office networks. -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Schibsted+Grotesk:wght@400..800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Schibsted+Grotesk:wght@400..800&display=swap"></noscript>
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/poker.css">
 <link rel="stylesheet" href="/memory.css">
@@ -33,13 +35,41 @@
 <link rel="modulepreload" href="/motion.mjs">
 <link rel="modulepreload" href="/effects.mjs">
 <link rel="modulepreload" href="/version.mjs">
+<link rel="modulepreload" href="/card-view.mjs">
+<link rel="modulepreload" href="/offices.mjs">
+<link rel="modulepreload" href="/salon.mjs">
+<link rel="modulepreload" href="/table-menu.mjs">
+<link rel="modulepreload" href="/game-menu.mjs">
+<link rel="modulepreload" href="/fund.mjs">
+<link rel="modulepreload" href="/solitaire.mjs">
+<link rel="modulepreload" href="/traditional-table.mjs">
+<link rel="modulepreload" href="/club-table.mjs">
+<link rel="modulepreload" href="/guides.mjs">
+<link rel="modulepreload" href="/chess-styles.mjs">
+<link rel="modulepreload" href="/chess-picker.mjs">
+<link rel="modulepreload" href="/memory-table.mjs">
+<link rel="modulepreload" href="/memory-figures.mjs">
+<link rel="modulepreload" href="/briscola.mjs">
+<link rel="modulepreload" href="/table-layout.mjs">
+<link rel="modulepreload" href="/poker-table.mjs">
+<link rel="modulepreload" href="/icons.mjs">
+<link rel="modulepreload" href="/chat-format.mjs">
+<link rel="modulepreload" href="/card-art.mjs">
+<link rel="modulepreload" href="/sound.mjs">
+<link rel="modulepreload" href="/fleet.mjs">
+<link rel="modulepreload" href="/naval-fields.mjs">
+<link rel="modulepreload" href="/stats.mjs">
+<link rel="modulepreload" href="/rich-editor.mjs">
+<link rel="modulepreload" href="/profile.mjs">
+<link rel="modulepreload" href="/melds.mjs">
+<link rel="modulepreload" href="/chess-style-ids.mjs">
 <script>try{if(localStorage.getItem('tavolo:effetti')==='calm'||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.dataset.motion='calm';}catch{}</script>
 <script type="module" src="/app.mjs"></script>
 </head>
 <body>
 <header class="top"><div class="shell top-inner"><div class="brand-group"><a class="brand" href="/" aria-label="Tavolo, Home"><span class="logomark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Tavolo<span class="dot">.</span></a><p class="release" id="release" hidden></p></div><h1 id="compact-room-title"></h1><nav class="top-nav" aria-label="Navigazione principale"><button class="outline fx-toggle" type="button" id="fx-toggle" aria-label="Effetti visivi" aria-pressed="true"><span class="fx-glyph" aria-hidden="true">✦</span></button><button class="outline sound-toggle" type="button" id="sound-toggle" aria-label="Audio del sito" aria-pressed="true" title="Disattiva tutti i suoni">
 <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9h4l6-5v16l-6-5H3Z" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="sound-waves" d="M16 9a4.6 4.6 0 0 1 0 6m3-9a8.5 8.5 0 0 1 0 12"/><path class="sound-cross" d="m17 9 5 6m0-6-5 6"/></g></svg><span class="sound-label" aria-hidden="true">Audio</span></button><a class="outline home-nav" href="/"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/></svg><span class="nav-label">Home</span><span id="turn-count" hidden></span></a><button class="outline" id="join-room" aria-label="Uffici"><span class="nav-label">Uffici</span></button><button type="button" class="outline" id="room-menu-toggle" aria-controls="room-commands" aria-expanded="false" aria-label="Menu partita"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>Menu</span></button></nav></div></header><div id="room-menu-scrim" aria-hidden="true"></div>
-<main class="shell" id="app"></main>
+<main class="shell" id="app"><p class="booting" role="status">Apro il tavolo…</p><noscript><p>Per giocare serve JavaScript: attivalo nel browser e ricarica la pagina.</p></noscript></main>
 <div id="table-motion" aria-hidden="true"></div>
 <dialog id="modal"></dialog>
 <div class="toast" role="status" id="toast" hidden></div>

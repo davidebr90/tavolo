@@ -35,7 +35,7 @@ dialog .raise-quick button{min-height:44px}
   #app .card-table .table-seats .seat .seat-info>strong,
   #app .card-table .table-seats .seat .seat-info>small{display:block;white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}
   .card-table .table-seats .seat .seat-info>strong{font-size:.79rem}
-  .card-table .table-seats .seat .seat-info>small{font-size:.69rem}
+  .card-table .table-seats .seat .seat-info>small{font-size:.7rem}
   .card-table .table-seats .seat .avatar{width:25px;height:25px;font-size:.77rem}
   #app .card-table .table-seats .seat .seat-count,.card-table .seat-stack,
   .card-table .turn-chip,.poker-table .bet-spot{display:none}
@@ -73,7 +73,7 @@ dialog .raise-quick button{min-height:44px}
   .card-table .capture-art{display:none}
   .card-table .score-chips{min-height:0}
   .card-table .score-chips>.chip-rack,.card-table .bank{display:none}
-  .card-table .score-label{font-size:.67rem}
+  .card-table .score-label{font-size:.7rem}
   .card-table .felt-label,.card-table .scopa-progress{margin:0 0 4px}
   .card-table .scopa-progress{gap:1px 8px;font-size:.74rem}
   .table-scopa:not(.table-briscola) .scopa-progress{min-height:2.5rem;align-content:center}
@@ -82,7 +82,7 @@ dialog .raise-quick button{min-height:44px}
     min-height:4.6rem;padding:4px;scrollbar-width:thin
   }
   .table-scopa:not(.table-briscola) .card-center .card-line>*{flex-shrink:0}
-  .card-table .table-pile small{font-size:.65rem}
+  .card-table .table-pile small{font-size:.69rem}
   .card-table .stock.briscola-stock{margin-right:18px}
   .card-table .stock.briscola-stock .playing-card,.card-table .stock.briscola-stock .pile-back{height:35px}
   .table-uno .felt-side .direction{display:flex;align-items:center;gap:4px}
@@ -116,10 +116,10 @@ dialog .raise-quick button{min-height:44px}
   .card-player .hand .french-card{--card-w:clamp(44px,6.6svh,62px)}
   .card-player .hand{--hand-lift:0px}
   .card-player .caption-card{width:min-content;min-width:44px}
-  .card-player .caption-card small{padding:1px 2px;font-size:.66rem;line-height:1.12;text-align:center}
+  .card-player .caption-card small{padding:1px 2px;font-size:.69rem;line-height:1.12;text-align:center}
   .card-player .card-moves,.card-player .poker-controls{display:flex;align-items:stretch;justify-content:center;gap:5px;min-height:44px;margin:2px 0 0}
   .card-player .card-moves>button,.card-player .poker-controls>button{flex:1 1 0;min-width:0;max-width:18rem;min-height:44px;padding:4px 6px;line-height:1.1;font-size:.84rem}
-  .card-player .pocket-help{min-height:1em;margin:0;font-size:.68rem;line-height:1}
+  .card-player .pocket-help{min-height:1em;margin:0;font-size:.7rem;line-height:1}
   .poker-controls .poker-raise,.card-moves>[data-take]{display:none}
   .compact-card-action{display:inline-flex}
   .card-moves:empty::before{align-self:center;content:attr(data-hand-label);font-size:.77rem;color:var(--muted)}
