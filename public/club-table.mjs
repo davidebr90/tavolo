@@ -1,5 +1,6 @@
 import {cardLabel} from './poker-table.mjs';
 import {rank,suit,meld} from './melds.mjs';
+import {handSize} from './table-layout.mjs';
 
 export const clubIds=['scala40','burraco','tressette'];
 const faces=['★','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
@@ -121,5 +122,5 @@ export function clubTable(s,{escape,active,playingCard,selection,groups}){
     ['Seme','Valore'].map((name,i)=>'<button type="button" data-sort-hand="'+(i?'rank':'suit')+'" aria-pressed="'+(!manual&&!!i===sort)+'">'+name+'</button>').join('')+'</div></div>';
   return '<section class="club '+(tools?'split-club '+(bottom?'bottom-hand ':''):'')+(t?'card-table table-scopa trick-table':'')+'"><div class="club-players" data-scroll-key="roster">'+names+'</div>'+
     '<div class="club-score">'+scores+'</div><div class="club-felt"><div class="card-center">'+center+'</div></div>'+
-    tools+'<div class="club-note" role="status">'+note+'</div>'+(s.spectator?'':'<div class="hand'+(t?'':' meld-hand')+'" data-scroll-key="hand">'+hand+'</div><div class="club-actions">'+actions+'</div>')+'</section>';
+    tools+'<div class="club-note" role="status">'+note+'</div>'+(s.spectator?'':'<div class="hand'+(t?'':' meld-hand')+handSize(g.hand.length)+'" data-scroll-key="hand">'+hand+'</div><div class="club-actions">'+actions+'</div>')+'</section>';
 }

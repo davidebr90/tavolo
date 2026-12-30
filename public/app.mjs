@@ -17,7 +17,7 @@ import { memoryFigures, warmMemoryFigures } from './memory-figures.mjs';
 import { catalog,gameRank,gameTitle } from './catalog.mjs';
 import { savedSeats, roomStatus, roomTransport, watchRoom, chatEntries, unreadChat, lastChessMove, isTeamRoom, tiedLeaders, comparingMemory } from './rooms.mjs';
 import { renderBriscola } from './briscola.mjs';
-import { seatPositions } from './table-layout.mjs';
+import { seatPositions, handSize } from './table-layout.mjs';
 import { pokerTable, pokerRaiseForm, isPoker, pokerBack, cardFace as frenchCard, chipColors } from './poker-table.mjs';
 import { icon } from './icons.mjs';
 import { parseChat, chatColors, renderChatMessage } from './chat-format.mjs';
@@ -1721,7 +1721,7 @@ function cardTable(g) {
     '<div class="felt-side left">'+left+'</div><div class="card-center">'+label+'<div class="card-line" data-scroll-key="felt">'+cards+'</div></div><div class="felt-side right">'+right+'</div>'+
     '</div></div></div>'+tableSeats(g)+'</div></div>'+
     (cardHints?'<small class="card-hint">Fai clic o trascina sul tavolo. Da tastiera, premi Invio.</small>':'')+
-    '<div class="card-player"'+(waiting||state.spectator?' hidden':'')+'><h3 class="sr-only">La tua mano</h3><div class="card-line hand'+(n<=12?' fan':'')+(n>6?' long-hand':'')+'" data-scroll-key="hand" style="--squeeze:'+squeeze+'px;--n-half:'+((n-1)/2).toFixed(1)+'">'+g.hand.map((c,i)=>{
+    '<div class="card-player"'+(waiting||state.spectator?' hidden':'')+'><h3 class="sr-only">La tua mano</h3><div class="card-line hand'+(n<=12?' fan':'')+(n>6?' long-hand':'')+handSize(n)+'" data-scroll-key="hand" style="--squeeze:'+squeeze+'px;--n-half:'+((n-1)/2).toFixed(1)+'">'+g.hand.map((c,i)=>{
       const vars='--i:'+i+';--o:'+(i-(n-1)/2).toFixed(2);
       const face=playingCard(g.id,c,'data-hand="'+c+'"'+(cardHints?'':' style="'+vars+'"'),active&&(scopa||g.playable.includes(c)),selectedCard===c);
       return cardHints?cardCaption(face,scopa?cardFace(g.id,c).label:unoColors[c[0]],vars):face;

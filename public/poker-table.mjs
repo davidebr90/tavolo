@@ -1,6 +1,7 @@
 // Poker at the oval table: seats with their stacks around the rail, bets on the felt in front
 // of each player, the pot and the community cards in the middle.
 import {tableValue,unit} from './fund.mjs';
+import {handSize} from './table-layout.mjs';
 const suits={C:['♣','fiori'],D:['♦','quadri'],H:['♥','cuori'],S:['♠','picche']};
 const ranks={T:'10',J:'J',Q:'Q',K:'K',A:'A'};
 const names={T:'Dieci',J:'Fante',Q:'Donna',K:'Re',A:'Asso'};
@@ -112,5 +113,5 @@ export function pokerTable(room,{active,escape,selected,raiseTo,tableSeats}) {
     '<div class="felt-side right"><div class="poker-pot" data-pot role="img" aria-label="Piatto: '+money(pot)+'">'+(done?'':chipPile(pot))+'<span>'+(done?'Piatto assegnato':'Piatto')+' <b>'+money(pot)+'</b></span></div></div>'+
     '</div></div></div>'+seats+'</div></div>'+
     (waiting?'<p class="card-hint">Le carte si distribuiscono quando tutti i posti sono occupati.</p>':'')+
-    (hole||controls?'<div class="card-player"><div class="pocket-help">'+(draw?'Seleziona fino a '+legal.draw+' carte da cambiare.':'')+'</div><h3 class="sr-only">Le tue carte</h3><div class="card-line hand fan pocket" data-scroll-key="hand">'+hole+'</div><div class="poker-controls">'+controls+'</div></div>':'')+outcomes+'</div>';
+    (hole||controls?'<div class="card-player"><div class="pocket-help">'+(draw?'Seleziona fino a '+legal.draw+' carte da cambiare.':'')+'</div><h3 class="sr-only">Le tue carte</h3><div class="card-line hand fan pocket'+handSize(g.hand.length)+'" data-scroll-key="hand">'+hole+'</div><div class="poker-controls">'+controls+'</div></div>':'')+outcomes+'</div>';
 }

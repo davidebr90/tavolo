@@ -639,7 +639,7 @@ header.top{position:sticky;top:0;z-index:30;background:rgb(10 15 13 / 72%);backd
 .ship-sector:is(:hover,:focus-within){z-index:4}
 .ship-sector:is(:hover,:focus-within) .turn-ship{display:flex}
 .ship-sector:nth-child(-n+10) .turn-ship{top:65%;bottom:auto}
-.ship-sector:has(+ :last-child) .turn-ship,.ship-sector:last-child .turn-ship{left:auto;right:0}
+.ship-sector:nth-last-child(-n+2) .turn-ship{left:auto;right:0}
 .turn-ship button{padding:2px 6px;border:0;background:none;color:var(--brass-hi);font-size:1rem}
 .turn-ship button:hover{background:var(--surface-2)}
 .fleet-panel{min-width:0}
@@ -1145,7 +1145,6 @@ html.holding-piece,html.holding-piece *{cursor:grabbing!important}
   .duel:has(.bg-board){--duel-board:min(700px,calc(var(--board-size) * 1.4))}
 }
 @container match (min-width:1080px){
-  .table-side .other-hands:has(>:nth-child(5)){grid-template-columns:repeat(2,minmax(0,1fr))}
   .table-main .playing-card{width:clamp(72px,min(8cqi,12dvh),200px)}
   .table-scopa .table-main .playing-card{width:auto;height:clamp(110px,min(13cqi,20dvh),320px)}
   .table-main .card-center{padding-block:clamp(10px,1.4dvh,26px)}

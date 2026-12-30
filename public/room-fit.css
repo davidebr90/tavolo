@@ -139,7 +139,7 @@
   .in-room .card-table .scopa-progress{min-height:0}
   .in-room .card-table .table-stage{min-width:0}
 }
-.in-room .match .ship-drag,.in-room .match :is(.chess,.dama) .cell:enabled:has(>*){touch-action:none}
+.in-room .match .ship-drag,.in-room .match :is(.chess,.dama) .cell:enabled:not(:empty){touch-action:none}
 .in-room .match :is(.chess,.dama) .cell{user-select:none;-webkit-touch-callout:none}
 .in-room .club-actions{gap:6px}
 /* The buttons that make the move share the width of a phone. */

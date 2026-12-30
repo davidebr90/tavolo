@@ -1,4 +1,5 @@
 import {tableValue} from './fund.mjs';
+import {handSize} from './table-layout.mjs';
 const logLabel=(s,label)=>s.fund?label.replace(/^(Punta |.* · \+?)(\d+)$/, (all,prefix,n)=>
   /^(Punta|Vede|Rilancia|Chiude|Stoppa di Re|Giro |Punto grosso)/.test(prefix)?prefix+tableValue(s.fund,n):all):label;
 const values=['','Asso','2','3','4','5','6','7','Fante','Cavallo','Re'];
@@ -46,10 +47,10 @@ export function traditionalTable(s,{escape,active,playingCard,cardHints,cardFace
     '<div class="trad-players">'+roster+'</div>'+
     '<div class="club-felt trad-felt"><div class="trad-strip"><strong>'+title+'</strong><span>'+subtitle+'</span></div>'+
     '<div class="trad-center"><div class="trad-stock">'+(g.remaining?'<i class="pile-back scopa"></i>'+g.remaining:'')+'</div>'+
-    '<div class="trad-faces">'+(center||'<span class="trad-pot"><b>◉</b>'+balance+'</span>')+'</div></div>'+
+    '<div class="trad-faces'+(cards.length+(seven&&!show)>4?' crowded':'')+'">'+(center||'<span class="trad-pot"><b>◉</b>'+balance+'</span>')+'</div></div>'+
     '<div class="trad-last" role="status">'+label+'</div></div>'+
     '<div class="trad-controls"><div class="trad-hint"><strong>'+prompt+'</strong><button class="outline" data-trad-log>'+balance+' ›</button></div>'+
-    '<div class="trad-hand hand" data-scroll-key="hand">'+(hand||(!s.spectator&&show?'Hai chiuso la stoppata':''))+'</div>'+
+    '<div class="trad-hand hand'+handSize(g.hand.length)+'" data-scroll-key="hand">'+(hand||(!s.spectator&&show?'Hai chiuso la stoppata':''))+'</div>'+
     '<div class="trad-actions">'+controls+'</div></div></section>';
 }
 

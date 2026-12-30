@@ -121,7 +121,7 @@ node --test
 
 Il test visivo dei testi lunghi usa Chromium attraverso Playwright. Se Playwright e il suo browser sono installati, abilitalo con `$env:TAVOLO_BROWSER_TEST='1'`. Puoi usare un Chrome già presente indicando il percorso dell’eseguibile in `TAVOLO_CHROME`, oppure un’installazione esterna di Playwright indicando l’URL del modulo in `TAVOLO_PLAYWRIGHT_MODULE`.
 
-Con lo stesso ambiente, `test/every-screen.browser.test.mjs` apre ogni gioco su un telefono piccolo, un telefono in orizzontale, un portatile e un monitor grande, e fallisce se qualcosa esce dallo schermo. `test/shipped-files.test.mjs` non richiede un browser: controlla la codifica dei testi, i moduli precaricati e che le animazioni continue muovano solo `transform` e `opacity`.
+Con lo stesso ambiente, `test/every-screen.browser.test.mjs` apre ogni gioco su un telefono piccolo, un telefono in orizzontale, un portatile e un monitor grande, e fallisce se qualcosa esce dallo schermo. `test/shipped-files.test.mjs` non richiede un browser: controlla la codifica dei testi, i moduli precaricati e che le animazioni continue muovano solo `transform` e `opacity`. Rifiuta anche le regole `:has()` che non nominano una classe, un attributo o un elemento, perché farebbero ricalcolare lo stile di tutta la pagina a ogni nodo aggiunto.
 
 I test coprono motori, accesso ai posti, mosse concorrenti e duplicate e isolamento delle partite. Per includere l'integrazione HTTP/SSE su un PC con loopback disponibile, esegui `$env:TAVOLO_HTTP_TEST='1'; node --test`. Il runtime Cloudflare e la rete aziendale vanno verificati dopo il deploy. Il test concorrente è funzionale e non misura la capacità in produzione.
 

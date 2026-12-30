@@ -22,6 +22,22 @@ test('endless animations move only what the compositor can move alone',()=>{
     for(const rule of block.split(';').map(r=>r.trim()).filter(Boolean))
       assert.match(rule,/^(transform|opacity|translate|rotate|scale|animation-timing-function)\s*:/,name+' repaints on every frame: '+rule);
 });
+test('no :has() rule makes every added node restyle the whole page',()=>{
+  // The browser looks up which :has() rules a new node can touch by the names inside them. One that
+  // names nothing, like :has(>:nth-child(4)), is touched by all of them, in every game.
+  const inside=(text,from)=>{let depth=1,i=from;while(depth)depth+={'(':1,')':-1}[text[i++]]??0;return text.slice(from,i-1);};
+  const named=/[.#[]|(?:^|[\s>+~,(])[a-z]/i;
+  for(const path of list('public/','.css')) {
+    const css=read(path).replace(/\/\*[^]*?\*\//g,'');
+    for(const {index} of css.matchAll(/:has\(/g)) {
+      const what=inside(css,index+5);
+      for(const one of what.replace(/:(?:is|where|not)\(/g,'(').split(/,(?![^(]*\))/))assert.match(one.replace(/:[\w-]+(?:\([^()]*\))?/g,''),named,path+': :has('+what+') names nothing');
+    }
+    for(const [,selector] of css.matchAll(/(?:^|[{};])([^{};@]*:has\([^{};]*)\{/g))
+      for(const one of selector.split(/,(?![^(]*\))/))
+        if(one.includes(':has('))assert.doesNotMatch(one,/:has\(.*\)[^()]*[\s>+~]\*(?::[\w-]+)*\s*$/,path+': '+one.trim()+' restyles everything under it');
+  }
+});
 test('the page loads every module at once and does not wait for the font host',()=>{
   const html=read('public/index.html'),needed=new Set();
   (function walk(name) {

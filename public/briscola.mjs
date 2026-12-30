@@ -1,4 +1,5 @@
 import { renderChatMessage } from './chat-format.mjs';
+import { handSize } from './table-layout.mjs';
 
 const suits=['denari','coppe','bastoni','spade'];
 const ranks=['Asso','Due','Tre','Quattro','Cinque','Sei','Sette','Fante','Cavallo','Re'];
@@ -53,5 +54,5 @@ export function renderBriscola(g,{side,players,deck,cardHints,active,playingCard
     '<div class="felt-side right">'+scores[1]+'</div>'+
     '</div></div></div>'+tableSeats(g)+'</div></div>'+
     (cardHints?'<small class="card-hint">Gioca con un clic, trascina una carta o premi Invio.</small>':'')+
-    '<div class="card-player"'+(waiting||watching?' hidden':'')+'><h3 class="sr-only">La tua mano</h3><div class="card-line hand fan" data-scroll-key="hand" style="--n-half:'+((n-1)/2)+'">'+hand+'</div></div></div>';
+    '<div class="card-player"'+(waiting||watching?' hidden':'')+'><h3 class="sr-only">La tua mano</h3><div class="card-line hand fan'+handSize(n)+'" data-scroll-key="hand" style="--n-half:'+((n-1)/2)+'">'+hand+'</div></div></div>';
 }

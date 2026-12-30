@@ -6,10 +6,10 @@
 .in-room .match .hand>.caption-card:has([data-hand]:enabled):hover{
   transition:box-shadow .16s ease,filter .16s ease;transform:none;
 }
-.in-room .match .hand.long-hand>*,.in-room .match .hand:has(>:nth-child(4))>*{
+.in-room .match .hand:is(.long-hand,.over-three)>*{
   rotate:none;translate:none;margin-inline:0
 }
-.in-room .match .hand:not(.meld-hand):has(>:nth-child(4)){padding-inline:6px;gap:6px}
+.in-room .match .hand.over-three:not(.meld-hand){padding-inline:6px;gap:6px}
 .in-room .match .hand :is([data-hand],.exchange-card):is(:focus-visible,[aria-pressed=true]){
   outline:3px solid var(--brass-hi);outline-offset:-3px;z-index:3
 }
@@ -18,7 +18,7 @@
     transform:none;z-index:2;outline:3px solid #e6ba64;outline-offset:-3px;filter:brightness(1.05)
   }
 }
-.in-room .match .hand>.caption-card:has(:focus-visible,:hover,[aria-pressed=true]){z-index:4}
+.in-room .match .hand>.caption-card:is(:hover,:focus-within),.in-room .match .hand>.caption-card:has([aria-pressed=true]){z-index:4}
 .in-room .match .hand .club-card[aria-pressed=true]{transform:translateY(-4px);z-index:4}
 .in-room .match .hand .club-card{transition:transform .14s ease-out}
 .in-room .match .hand .club-card::after{pointer-events:none}

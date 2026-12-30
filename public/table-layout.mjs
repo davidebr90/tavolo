@@ -1,5 +1,9 @@
 const layouts=new Map();
 
+// How crowded a hand is, for the stylesheet. Counting with :has(>:nth-child(4)) would work too, but
+// such a rule names nothing: the browser then restyles the whole page whenever any node comes or goes.
+export const handSize=n=>(n>3?' over-three':'')+(n>5?' over-five':'');
+
 function narrowSpot(place,total) {
   // Distribute opponents along both long sides and the head of a portrait table.
   const height=1.5, start=height/2, side=start+height;
